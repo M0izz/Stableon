@@ -1,0 +1,26 @@
+{
+  "name": "@stableon/agent",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "ERC-8004 Deliverable Verifier, Anti-Prompt-Injection Firewall, Post-Quantum Hash-Chain Dispenser & MCP Server for Stableon ProofCrowd.",
+  "scripts": {
+    "dev": "tsx src/server.ts",
+    "mcp": "tsx src/mcp.ts",
+    "deploy:aevum": "tsx src/deployAevum.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx src/selftest.ts"
+  },
+  "dependencies": {
+    "@aevum-kit/aevum": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "viem": "2.57.12",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
