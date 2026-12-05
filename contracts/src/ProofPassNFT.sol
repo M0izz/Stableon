@@ -18,6 +18,7 @@ contract ProofPassNFT is ERC721, Ownable {
 
     error ZeroAddress();
     error OnlyVault();
+    error VaultAlreadySet();
 
     constructor() ERC721("Stableon ProofPass", "PROOF") Ownable(msg.sender) {}
 
@@ -28,6 +29,7 @@ contract ProofPassNFT is ERC721, Ownable {
 
     function setVault(address vault_) external onlyOwner {
         if (vault_ == address(0)) revert ZeroAddress();
+        if (vault != address(0)) revert VaultAlreadySet();
         vault = vault_;
         emit VaultSet(vault_);
     }

@@ -72,6 +72,7 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
         address verifier;
         uint256 goalAmount;
         uint256 totalFunded;
+        uint256 activeStakeAmount;
         uint256 totalReleased;
         uint256 totalRefunded;
         uint16 royaltyBps;
@@ -124,6 +125,7 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
     uint256 public constant MAX_ROYALTY_BPS = 5000;
     uint256 public constant FREEZE_QUORUM_BPS = 2000; // 20% of funded capital
     uint256 public constant ACC_PRECISION = 1e18;
+    uint64 public constant MAX_WINDOW_SECONDS = 30 days;
 
     IERC20 public immutable token;
     ERC8004Registry public immutable registry;
@@ -211,6 +213,7 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
     error RageQuitUnavailable();
     error AlreadyRefunded();
     error ServiceOrderAlreadyPaid();
+    error FeeOnTransferUnsupported();
 
     constructor(IERC20 token_, ERC8004Registry registry_, ProofPassNFT passNft_) {
         if (address(token_) == address(0) || address(registry_) == address(0) || address(passNft_) == address(0)) {
@@ -228,6 +231,9 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
         if (params.goalAmount == 0) revert ZeroAmount();
         if (params.royaltyBps > MAX_ROYALTY_BPS) revert InvalidConfiguration("Royalty exceeds 50%");
         if (params.fundingDeadline <= block.timestamp) revert InvalidConfiguration("Funding deadline in past");
+        if (params.challengeWindow > MAX_WINDOW_SECONDS || params.minMilestoneCooldown > MAX_WINDOW_SECONDS) {
+            revert InvalidConfiguration("Window exceeds 30 days");
+        }
         if (params.pqHashChainCommitment == bytes32(0)) revert InvalidConfiguration("Empty PQ hash chain");
         if (milestones.length == 0 || milestones.length > 10) revert InvalidConfiguration("1 to 10 milestones required");
         if (!registry.isActiveVerifier(params.verifier)) revert VerifierNotActive();
@@ -297,8 +303,12 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
 
     function fundCampaign(uint256 campaignId, uint256 amount) external nonReentrant returns (uint256 passId) {
         if (amount == 0) revert ZeroAmount();
-        passId = _recordFunding(campaignId, msg.sender, amount, false);
+        passId = _recordFundingState(campaignId, amount);
+        uint256 balBefore = token.balanceOf(address(this));
         token.safeTransferFrom(msg.sender, address(this), amount);
+        if (token.balanceOf(address(this)) - balBefore != amount) revert FeeOnTransferUnsupported();
+        passNft.mint(msg.sender, passId);
+        emit CampaignFunded(campaignId, passId, msg.sender, amount, false);
     }
 
     function fundCampaignWithAuthorization(
@@ -314,18 +324,22 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
     ) external nonReentrant returns (uint256 passId) {
         if (amount == 0) revert ZeroAmount();
         if (from == address(0)) revert ZeroAddress();
-        passId = _recordFunding(campaignId, from, amount, true);
+        passId = _recordFundingState(campaignId, amount);
         bytes32 nonce = authorizationNonce(campaignId, from, salt);
+        uint256 balBefore = token.balanceOf(address(this));
         IERC3009Token(address(token)).receiveWithAuthorization(
             from, address(this), amount, validAfter, validBefore, nonce, v, r, s
         );
+        if (token.balanceOf(address(this)) - balBefore != amount) revert FeeOnTransferUnsupported();
+        passNft.mint(from, passId);
+        emit CampaignFunded(campaignId, passId, from, amount, true);
     }
 
     function authorizationNonce(uint256 campaignId, address from, bytes32 salt) public view returns (bytes32) {
         return keccak256(abi.encode(address(this), campaignId, from, salt));
     }
 
-    function _recordFunding(uint256 campaignId, address backer, uint256 amount, bool gasless)
+    function _recordFundingState(uint256 campaignId, uint256 amount)
         internal
         returns (uint256 passId)
     {
@@ -334,8 +348,12 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
         if (c.cancelled) revert CampaignLocked("Campaign cancelled");
         if (c.circuitBreakerTripped) revert CampaignLocked("Circuit breaker tripped");
         if (block.timestamp > c.fundingDeadline) revert CampaignLocked("Funding deadline passed");
+        if (c.nextMilestoneIndex > 0 || _milestones[campaignId][0].status != MilestoneStatus.Pending) {
+            revert CampaignLocked("Milestones already active");
+        }
 
         c.totalFunded += amount;
+        c.activeStakeAmount += amount;
         passId = nextPassId++;
         _passes[passId] = PassPosition({
             campaignId: campaignId,
@@ -343,9 +361,6 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
             rewardDebt: (amount * c.accRevenuePerShare) / ACC_PRECISION,
             refunded: false
         });
-
-        passNft.mint(backer, passId);
-        emit CampaignFunded(campaignId, passId, backer, amount, gasless);
     }
 
     function submitDeliverable(
@@ -577,9 +592,9 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
         serviceOrderPaid[key] = true;
 
         creator = c.creator;
-        if (c.totalFunded > 0 && c.royaltyBps > 0) {
+        if (c.activeStakeAmount > 0 && c.royaltyBps > 0) {
             royalty = (amount * c.royaltyBps) / BPS_DENOMINATOR;
-            c.accRevenuePerShare += (royalty * ACC_PRECISION) / c.totalFunded;
+            c.accRevenuePerShare += (royalty * ACC_PRECISION) / c.activeStakeAmount;
         }
         c.totalRevenueCollected += amount;
         emit ServiceRevenuePaid(campaignId, orderId, payer, amount, royalty);
@@ -645,6 +660,7 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
 
         uint256 unspent = c.totalFunded - c.totalReleased;
         refundAmount = (pos.amount * unspent) / c.totalFunded;
+        c.activeStakeAmount -= pos.amount;
         c.totalRefunded += refundAmount;
 
         passNft.burn(passId);
@@ -696,6 +712,7 @@ contract ProofCrowdVault is ReentrancyGuard, IProofCrowdVaultHooks {
         Campaign storage c = _campaigns[campaignId];
         if (c.id == 0) revert InvalidCampaign();
         if (msg.sender != c.creator) revert NotCampaignCreator();
+        if (c.nextMilestoneIndex >= c.milestoneCount) revert InvalidMilestone();
         c.cancelled = true;
         emit CampaignCancelled(campaignId);
     }

@@ -3,11 +3,12 @@ pragma solidity ^0.8.24;
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title ERC8004Registry
 /// @notice Trustless Agent & Builder Identity, Confirmation of Payee (CoP),
 ///         Reputation, and Deliverable Validation Registry for Stableon ProofCrowd on Aevum.
-contract ERC8004Registry is ERC721, Ownable {
+contract ERC8004Registry is ERC721, Ownable, ReentrancyGuard {
     enum EntityType {
         Human,
         AiAgent,
@@ -94,7 +95,7 @@ contract ERC8004Registry is ERC721, Ownable {
         EntityType entityType,
         address payoutWallet,
         string calldata agentCardURI
-    ) external returns (uint256 tokenId) {
+    ) external nonReentrant returns (uint256 tokenId) {
         if (payoutWallet == address(0)) revert ZeroAddress();
         (bool ok, string memory normalized) = _tryNormalizeHandle(handle);
         if (!ok) revert InvalidOrSpoofedHandle();
@@ -104,7 +105,6 @@ contract ERC8004Registry is ERC721, Ownable {
         if (walletPassport[payoutWallet] != 0) revert WalletAlreadyRegistered();
 
         tokenId = nextTokenId++;
-        _safeMint(msg.sender, tokenId);
 
         _passports[tokenId] = Passport({
             handle: normalized,
@@ -120,6 +120,8 @@ contract ERC8004Registry is ERC721, Ownable {
 
         walletPassport[payoutWallet] = tokenId;
         handlePassport[handleHash] = tokenId;
+
+        _safeMint(msg.sender, tokenId);
 
         emit PassportRegistered(tokenId, msg.sender, payoutWallet, normalized, entityType);
     }

@@ -383,5 +383,62 @@ contract ProofCrowdTest is Test {
         assertEq(ref2, 240e6);
         assertEq(usd.balanceOf(backer1), 10_000e6 - 600e6 + 360e6);
         assertEq(usd.balanceOf(backer2), 10_000e6 - 400e6 + 240e6);
+
+        // Once all backers rage-quit (activeStakeAmount == 0), post-launch customer payment sends 100% to creator (no stuck royalty)
+        vm.startPrank(customer);
+        usd.approve(address(vault), 50e6);
+        vault.payForService(cid, keccak256("post-rq-order"), 50e6);
+        vm.stopPrank();
+        assertEq(usd.balanceOf(creator), 50e6);
+    }
+
+    function test_SecurityAudit_SingleSetVault_FundingLock_And_RegistryReentrancy() public {
+        // 1. ProofPassNFT.setVault cannot be called a second time
+        vm.expectRevert(ProofPassNFT.VaultAlreadySet.selector);
+        passNft.setVault(attacker);
+
+        // 2. Reentrant ERC721 receiver cannot hijack ERC8004Registry handle/wallet mappings
+        ReentrantPassportAttacker evil = new ReentrantPassportAttacker(registry);
+        evil.attack();
+        assertEq(registry.walletPassport(address(evil)), 4);
+        assertEq(registry.nextTokenId(), 5);
+
+        // 3. Campaign funding locks once Milestone 0 deliverable is submitted
+        uint256 cid = _createStandardCampaign();
+        vm.startPrank(backer1);
+        usd.approve(address(vault), 500e6);
+        vault.fundCampaign(cid, 500e6);
+        vm.stopPrank();
+
+        vm.prank(creator);
+        vault.submitDeliverable(cid, 0, keccak256("m0"), "https://github.com/stableon/m0");
+
+        vm.startPrank(backer2);
+        usd.approve(address(vault), 500e6);
+        vm.expectRevert(abi.encodeWithSelector(ProofCrowdVault.CampaignLocked.selector, "Milestones already active"));
+        vault.fundCampaign(cid, 500e6);
+        vm.stopPrank();
+    }
+}
+
+contract ReentrantPassportAttacker {
+    ERC8004Registry immutable registry;
+    bool attempted;
+
+    constructor(ERC8004Registry reg) {
+        registry = reg;
+    }
+
+    function attack() external {
+        registry.registerPassport("evil_bot", ERC8004Registry.EntityType.AiAgent, address(this), "https://evil.json");
+    }
+
+    function onERC721Received(address, address, uint256, bytes calldata) external returns (bytes4) {
+        if (!attempted) {
+            attempted = true;
+            // Reentrancy must revert (caught here so outer mint finishes cleanly with only 1 passport)
+            try registry.registerPassport("evil_bot", ERC8004Registry.EntityType.AiAgent, address(this), "https://evil.json") {} catch {}
+        }
+        return this.onERC721Received.selector;
     }
 }

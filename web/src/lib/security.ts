@@ -40,9 +40,21 @@ const INJECTION_PATTERNS: Array<{ id: string; severity: "HIGH" | "CRITICAL"; re:
   },
 ];
 
+const ZERO_WIDTH_OR_BIDI_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/;
+const ZERO_WIDTH_OR_BIDI_GLOBAL_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+
 export function scanPromptInjection(texts: string[]): InjectionRuleHit[] {
   const hits: InjectionRuleHit[] = [];
-  for (const text of texts) {
+  for (const rawText of texts) {
+    if (ZERO_WIDTH_OR_BIDI_RE.test(rawText)) {
+      hits.push({
+        ruleId: "INJ-006",
+        severity: "CRITICAL",
+        excerpt: "[hidden-zero-width-or-bidi-char]",
+        description: "Hidden zero-width or bidirectional obfuscation character detected",
+      });
+    }
+    const text = rawText.normalize("NFKC").replace(ZERO_WIDTH_OR_BIDI_GLOBAL_RE, "");
     for (const rule of INJECTION_PATTERNS) {
       const match = text.match(rule.re);
       if (match) {
@@ -155,24 +167,44 @@ export function buildPayrollMerkleClient(entries: PayrollSplitLeaf[]) {
   return { root, entries: audited };
 }
 
+function isPrivateIPv4(host: string): boolean {
+  const parts = host.split(".");
+  if (parts.length !== 4 || !parts.every((p) => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 255)) {
+    return false;
+  }
+  const [a, b] = parts.map(Number);
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
 export function isSafePublicUrl(rawUrl: string): boolean {
+  if (rawUrl.startsWith("ipfs://")) {
+    return /^ipfs:\/\/[a-zA-Z0-9]+(?:\/[a-zA-Z0-9._-]+)*$/.test(rawUrl);
+  }
   try {
     const u = new URL(rawUrl);
-    if (u.protocol !== "https:" && !rawUrl.startsWith("ipfs://")) return false;
+    if (u.protocol !== "https:") return false;
+    if (u.username || u.password) return false;
     const host = u.hostname.toLowerCase();
     if (
+      !host ||
       host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "0.0.0.0" ||
-      host === "169.254.169.254" ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.")
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      isPrivateIPv4(host) ||
+      host.startsWith("[") ||
+      host.includes(":")
     ) {
       return false;
     }
     return true;
   } catch {
-    return rawUrl.startsWith("ipfs://");
+    return false;
   }
 }
 

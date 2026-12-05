@@ -17,12 +17,17 @@
     "deploy:aevum": "pnpm --filter @stableon/agent deploy:aevum",
     "wallet:new": "pnpm --filter @stableon/agent deploy:aevum --create-wallet",
     "typecheck": "pnpm -r typecheck",
+    "compile:contracts": "node tools/compile-shanghai.mjs && node tools/check-shanghai.mjs contracts/out",
     "check:shanghai": "node tools/check-shanghai.mjs contracts/out"
+  },
+  "devDependencies": {
+    "solc": "0.8.24"
   },
   "pnpm": {
     "overrides": {
       "@base-org/account": "2.2.0",
-      "ws@>=8.0.0 <8.21.0": "^8.21.0"
+      "ws@>=8.0.0 <8.23.0": "^8.23.0",
+      "tmp@<0.2.6": "^0.2.6"
     },
     "onlyBuiltDependencies": [
       "esbuild"

@@ -16,7 +16,7 @@
     "@aevum-kit/aevum": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.24.0",
     "viem": "2.57.12",
-    "zod": "^3.25.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

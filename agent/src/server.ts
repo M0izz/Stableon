@@ -6,21 +6,30 @@ import { generatePqHashChain, verifyPqPreimage } from "./pqChain.js";
 import { verifyDeliverable } from "./verifier.js";
 
 const PORT = Number(process.env.AGENT_PORT ?? 4100);
+const MAX_BODY_BYTES = 65_536;
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN?.trim() || "http://localhost:3000";
 
 function jsonResponse(res: import("node:http").ServerResponse, status: number, payload: unknown) {
   res.writeHead(status, {
     "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
   });
   res.end(JSON.stringify(payload, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
 }
 
 async function readJsonBody(req: import("node:http").IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > MAX_BODY_BYTES) {
+      throw new Error("Request body exceeds 64KB limit");
+    }
+    chunks.push(buf);
   }
   const raw = Buffer.concat(chunks).toString("utf8");
   return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
@@ -64,7 +73,7 @@ const server = createServer(async (req, res) => {
       const knownHandles = Array.isArray(body.knownHandles) ? body.knownHandles.map(String) : [];
       if (body.registryAddress && body.wallet) {
         const result = await verifyPayeeOnChain({
-          rpcUrl: body.rpcUrl ? String(body.rpcUrl) : undefined,
+          rpcUrl: process.env.AEVUM_RPC_URL?.trim() || undefined,
           registryAddress: String(body.registryAddress) as Address,
           wallet: String(body.wallet) as Address,
           claimedHandle,
@@ -111,6 +120,6 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "127.0.0.1", () => {
   console.log(`Stableon Verifier Agent listening on http://127.0.0.1:${PORT}`);
 });
