@@ -196,7 +196,30 @@ export default function LaunchCampaignPage() {
 
       <form onSubmit={handleLaunch} className="stack">
         <div className="card stack">
-          <h2>1. Campaign & Security Parameters</h2>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <h2>1. Campaign & Security Parameters</h2>
+            {userAddress && (
+              <button
+                type="button"
+                className="btn small secondary"
+                onClick={() => {
+                  setVerifier(userAddress);
+                  setMilestones((prev) =>
+                    prev.map((m) => ({
+                      ...m,
+                      splits: m.splits.map((s) => ({
+                        ...s,
+                        wallet: s.wallet || userAddress,
+                        handle: s.handle || "alice_dev",
+                      })),
+                    })),
+                  );
+                }}
+              >
+                Auto-Fill My Wallet for Solo Test
+              </button>
+            )}
+          </div>
           <div className="grid-2">
             <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
               <span>Campaign Title</span>

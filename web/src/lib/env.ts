@@ -86,5 +86,5 @@ export function networkByKey(key: string | null | undefined): Network | undefine
 export const walletConnectProjectId = process.env.NEXT_PUBLIC_WC_PROJECT_ID || undefined;
 
 export const repoUrl = (
-  process.env.NEXT_PUBLIC_REPO_URL?.trim() || "https://github.com/qday-io/aevum-starter-kit"
+  process.env.NEXT_PUBLIC_REPO_URL?.trim() || "https://github.com/M0izz/Stableon"
 ).replace(/\.git$|\/+$/g, "");

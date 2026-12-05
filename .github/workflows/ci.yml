@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contracts:
+    name: Contracts (Foundry & Shanghai EVM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Compile contracts
+        working-directory: contracts
+        run: forge build
+
+      - name: Verify Shanghai EVM safety (no Cancun opcodes)
+        run: node tools/check-shanghai.mjs contracts/out
+
+      - name: Run Foundry unit tests
+        working-directory: contracts
+        run: forge test --no-match-path "test/fork/*" -vv --no-dynamic-test-linking
+
+  workspace:
+    name: Agent & Web (Typecheck, Tests & Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run @stableon/agent self-tests
+        run: pnpm --filter @stableon/agent test
+
+      - name: Typecheck all workspace packages
+        run: pnpm typecheck
+
+      - name: Build Next.js web dashboard
+        run: pnpm --filter web build

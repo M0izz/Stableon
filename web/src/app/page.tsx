@@ -403,18 +403,56 @@ export default function CampaignsPage() {
             for post-launch royalties, and enforce Post-Quantum hash-chain gates with ERC-8004 Confirmation of Payee.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           {userTokenBalance !== null && (
             <span className="pill">
               <span className="dot" />
               Balance: <strong className="mono">{formatUnits(userTokenBalance, decimals)}</strong> {symbol}
             </span>
           )}
+          {configured && (
+            <button type="button" className="btn secondary" onClick={() => void loadCampaigns()} disabled={loading}>
+              {loading ? "Refreshing…" : "Refresh"}
+            </button>
+          )}
           <Link href="/launch" className="btn">
             + Launch Campaign
           </Link>
         </div>
       </div>
+
+      <section className="card">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16 }}>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>1 · Identity & CoP</div>
+            <div style={{ fontWeight: 600 }}>ERC-8004 Passports</div>
+            <p className="fine" style={{ marginTop: 4 }}>
+              Builders, AI agents & verifiers bind ASCII handles to wallets on-chain to stop homoglyph spoofing.
+            </p>
+          </div>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>2 · Digital Ownership</div>
+            <div style={{ fontWeight: 600 }}>ProofPass NFTs</div>
+            <p className="fine" style={{ marginTop: 4 }}>
+              Fund in {symbol} (or gasless EIP-3009) to mint a transferable NFT earning post-launch revenue shares.
+            </p>
+          </div>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>3 · Quantum-Safe Gate</div>
+            <div style={{ fontWeight: 600 }}>Hash-Chain & Firewall</div>
+            <p className="fine" style={{ marginTop: 4 }}>
+              Milestones unlock sequentially via Keccak preimages, AI injection checks, and velocity cooldowns.
+            </p>
+          </div>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>4 · Zero-Rug Safety</div>
+            <div style={{ fontWeight: 600 }}>Streaming & Rage-Quit</div>
+            <p className="fine" style={{ marginTop: 4 }}>
+              Verified tranches stream to workers; missed deadlines or freezes let backers reclaim unspent {symbol}.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <ContractConfigBanner />
 
@@ -435,8 +473,9 @@ export default function CampaignsPage() {
         <div className="card">
           <h2>Deploy or Connect Contracts to Start</h2>
           <p className="sub">
-            Deploy <code>ERC8004Registry</code>, <code>ProofPassNFT</code>, and <code>ProofCrowdVault</code> via
-            Foundry and paste their addresses above (or set them in <code>web/.env.local</code>).
+            Deploy <code>ERC8004Registry</code>, <code>ProofPassNFT</code>, and <code>ProofCrowdVault</code> via{" "}
+            <code>pnpm deploy:aevum</code> (or Foundry) and paste their addresses above or in{" "}
+            <code>web/.env.local</code>.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
             <Link href="/arena" className="btn secondary">

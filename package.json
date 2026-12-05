@@ -12,8 +12,10 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "agent:dev": "pnpm --filter @stableon/agent dev",
+    "mcp": "pnpm --filter @stableon/agent mcp",
+    "test:agent": "pnpm --filter @stableon/agent test",
     "deploy:aevum": "pnpm --filter @stableon/agent deploy:aevum",
-    "wallet:new": "pnpm --filter @stableon/agent deploy:aevum -- --create-wallet",
+    "wallet:new": "pnpm --filter @stableon/agent deploy:aevum --create-wallet",
     "typecheck": "pnpm -r typecheck",
     "check:shanghai": "node tools/check-shanghai.mjs contracts/out"
   },

@@ -133,6 +133,19 @@ export default function RedTeamArenaPage() {
             Payee spoof detection, Post-Quantum hash-chain unforgeability, and selective-disclosure Merkle payroll audits.
           </p>
         </div>
+        <button
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() => {
+            void runPromptInjectionAttack();
+            runHomoglyphSpoofAttack();
+            runPqPreimageForgeryAttack();
+            runPrivateMerkleAuditDemo();
+          }}
+        >
+          Run All 4 Security Tests
+        </button>
       </div>
 
       <div className="grid-2">

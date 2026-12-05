@@ -4,7 +4,8 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
-import { networks } from "@/lib/env";
+import { GitHubIcon } from "@/components/Icons";
+import { networks, repoUrl } from "@/lib/env";
 import { useNetwork } from "@/lib/network";
 
 const navItems = [
@@ -58,6 +59,16 @@ export function Header() {
                 ))}
               </div>
             )}
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="gh-link"
+              aria-label="GitHub repository"
+              title="View source on GitHub"
+            >
+              <GitHubIcon size={16} />
+            </a>
             <ConnectButton showBalance={false} chainStatus="icon" />
           </div>
         </div>
