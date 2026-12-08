@@ -5,6 +5,7 @@ import { Check, Copy, Loader2, Play, ShieldAlert, Trash2 } from "lucide-react";
 import { keccak256, stringToHex, type Address, type Hex } from "viem";
 import { usePublicClient } from "wagmi";
 import { proofCrowdVaultAbi } from "@aevum-kit/aevum";
+import { DefenseHorizonCanvas } from "@/components/DefenseHorizonCanvas";
 import { useNetwork } from "@/lib/network";
 import { buildPayrollMerkleClient, detectHandleSpoofing, generatePqHashChainClient } from "@/lib/security";
 import { useProofCrowdAddresses } from "@/lib/useAddresses";
@@ -254,28 +255,31 @@ export default function RedTeamArenaPage() {
 
   return (
     <main className="shell">
-      <div className="page-head">
-        <div>
-          <h1>Red-Team Defense Arena</h1>
-          <p className="lede">
-            Test ProofCrowd&apos;s four defensive layers live against adversarial inputs: prompt-injection screening,
+      <section className="arena-hero">
+        <DefenseHorizonCanvas />
+        <div className="arena-hero-inner">
+          <h1 className="hero-title" style={{ fontSize: "clamp(36px, 4.8vw, 54px)" }}>
+            <span className="hero-dim">Defend</span> every milestone.
+          </h1>
+          <p className="hero-sub" style={{ color: "var(--text-2)", marginTop: 12 }}>
+            Probe ProofCrowd&apos;s four defensive layers live against adversarial inputs: prompt-injection screening,
             Confirmation of Payee homoglyph filtering, post-quantum hash commitments, and selective-disclosure Merkle
             payroll proofs.
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="btn" disabled={busy} onClick={() => void runFullSuite()}>
+        <div style={{ position: "relative", zIndex: 2, display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button type="button" className="btn big" disabled={busy} onClick={() => void runFullSuite()}>
             {busy ? <Loader2 size={14} className="spin" /> : <Play size={14} />}
             {busy ? "Running Suite" : "Run Full 4-Layer Suite"}
           </button>
           {logs.length > 0 && (
-            <button type="button" className="btn ghost" onClick={() => setLogs([])}>
+            <button type="button" className="btn secondary big" onClick={() => setLogs([])}>
               <Trash2 size={14} /> Clear trace
             </button>
           )}
         </div>
-      </div>
+      </section>
 
       {/* Balanced 4-column selector strip (zero orphan cell) */}
       <div className="vector-tabs" role="tablist" aria-label="Security guardrails">

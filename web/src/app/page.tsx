@@ -15,6 +15,7 @@ import {
 import { formatUnits, keccak256, parseUnits, stringToHex, toHex, type Address, type Hex } from "viem";
 import { useAccount, usePublicClient, useSignTypedData, useWriteContract } from "wagmi";
 import { ContractConfigBanner } from "@/components/ContractConfigBanner";
+import { LiquidPrismHero } from "@/components/LiquidPrismHero";
 import { VaultFlowCanvas } from "@/components/VaultFlowCanvas";
 import { useToken } from "@/components/useToken";
 import receiptsData from "@/generated/receipts.json";
@@ -578,47 +579,60 @@ export default function CampaignsPage() {
     <>
       <ContractConfigBanner />
       <main className="shell">
-        <section className="hero-grid">
-          <div className="hero-copy">
-            <h1>Milestone escrows that settle on verified proof.</h1>
-            <p className="lede">
-              Escrow {symbol} on {net.label} behind ERC-8004 Confirmation of Payee, prompt-injection deliverable
-              screening, and post-quantum release gates.
-            </p>
-
-            <div className="hero-actions">
-              <Link href="/launch" className="btn big">
-                Launch Campaign
-              </Link>
-              <Link href="/arena" className="btn secondary big">
-                Open Security Arena
-              </Link>
+        <section className="hero-showcase">
+          <div className="hero-content">
+            <div>
+              <h1 className="hero-title">
+                <span className="hero-dim">Escrows that release</span>
+                <br />
+                only on verified proof.
+              </h1>
+              <p className="hero-sub">
+                Milestone {symbol} escrow on {net.label} guarded by ERC-8004 Confirmation of Payee, prompt-injection
+                deliverable screening, and post-quantum release commitments.
+              </p>
+              <div className="hero-actions">
+                <Link href="/launch" className="btn big">
+                  Launch Campaign
+                </Link>
+                <Link href="/arena" className="btn secondary big">
+                  Explore Security Arena
+                </Link>
+              </div>
             </div>
 
-            <dl className="hero-stats">
+            <div className="hero-aside">
               <div>
-                <dt>Settlement token</dt>
-                <dd>{symbol}</dd>
+                <div className="hero-metric-label">Settlement currency</div>
+                <div className="hero-metric-val">{symbol}</div>
               </div>
               <div>
-                <dt>Escrowed volume</dt>
-                <dd>{configured ? `${stats.totalFundedFormatted} ${symbol}` : "Unlinked"}</dd>
+                <div className="hero-metric-label">Escrowed volume</div>
+                <div className="hero-metric-val">{configured ? `${stats.totalFundedFormatted} ${symbol}` : "Unlinked"}</div>
               </div>
               <div>
-                <dt>Wallet balance</dt>
-                <dd>
+                <div className="hero-metric-label">Connected balance</div>
+                <div className="hero-metric-val">
                   {isConnected && userTokenBalance !== null
                     ? `${Number(formatUnits(userTokenBalance, decimals)).toLocaleString(undefined, {
                         maximumFractionDigits: 2,
                       })} ${symbol}`
                     : "Not connected"}
-                </dd>
+                </div>
               </div>
-            </dl>
+            </div>
           </div>
 
-          <div className="card stack">
-            <div className="seg" role="tablist" aria-label="Protocol stages" style={{ width: "100%", justifyContent: "space-between" }}>
+          <LiquidPrismHero />
+        </section>
+
+        <section className="card stack">
+          <div className="row-between">
+            <div>
+              <h2>Settlement Architecture</h2>
+              <p className="sub">{stage.summary}</p>
+            </div>
+            <div className="seg" role="tablist" aria-label="Protocol stages">
               {FLOW_STAGES.map((item, idx) => (
                 <button
                   key={item.id}
@@ -626,37 +640,30 @@ export default function CampaignsPage() {
                   role="tab"
                   aria-selected={activeStage === idx}
                   onClick={() => setActiveStage(idx)}
-                  style={{ flex: 1, justifyContent: "center" }}
                 >
                   {item.id}
                 </button>
               ))}
             </div>
+          </div>
 
-            <VaultFlowCanvas
-              activeStage={activeStage}
-              fundedRatio={
-                campaigns[0]?.goalAmount
-                  ? Number(campaigns[0].totalFunded) / Math.max(1, Number(campaigns[0].goalAmount))
-                  : 0.72
-              }
-              circuitBroken={campaigns.some((c) => c.circuitBreakerTripped)}
-            />
+          <VaultFlowCanvas
+            activeStage={activeStage}
+            fundedRatio={
+              campaigns[0]?.goalAmount
+                ? Number(campaigns[0].totalFunded) / Math.max(1, Number(campaigns[0].goalAmount))
+                : 0.72
+            }
+            circuitBroken={campaigns.some((c) => c.circuitBreakerTripped)}
+          />
 
-            <div className="stack" style={{ gap: 10 }}>
-              <h2 style={{ fontSize: 17 }}>{stage.title}</h2>
-              <p className="fine" style={{ color: "var(--text-2)" }}>
-                {stage.summary}
-              </p>
-              <div className="row-between" style={{ paddingTop: 4 }}>
-                <span className="fine" style={{ color: "var(--good)" }}>
-                  {stage.guarantee}
-                </span>
-                <Link href={stage.href} className="btn ghost small">
-                  {stage.cta} <ArrowRight size={13} />
-                </Link>
-              </div>
-            </div>
+          <div className="row-between">
+            <span className="fine" style={{ color: "var(--good)" }}>
+              {stage.title} — {stage.guarantee}
+            </span>
+            <Link href={stage.href} className="btn ghost small">
+              {stage.cta} <ArrowRight size={13} />
+            </Link>
           </div>
         </section>
 

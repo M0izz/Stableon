@@ -49,8 +49,8 @@ export function Header() {
           <div className="topbar-left">
             <Link href="/" className="brand" aria-label="Stableon ProofCrowd home">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="2" y="2" width="13" height="13" rx="3" stroke="#e5a93c" strokeWidth="2" />
-                <rect x="9" y="9" width="13" height="13" rx="3" fill="#f3f1eb" fillOpacity="0.14" stroke="#f3f1eb" strokeWidth="1.75" />
+                <rect x="2" y="2" width="20" height="20" rx="6" fill="#ffffff" />
+                <path d="M8 9.5C8 8.67 8.67 8 9.5 8H14.5C15.33 8 16 8.67 16 9.5V10.5H10.5V13.5H16V14.5C16 15.33 15.33 16 14.5 16H9.5C8.67 16 8 15.33 8 14.5V9.5Z" fill="#06070a" />
               </svg>
               <span>Stableon</span>
             </Link>

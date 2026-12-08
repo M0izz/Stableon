@@ -55,8 +55,8 @@ export function VaultFlowCanvas({
         ctx.strokeStyle = circuitBroken
           ? "rgba(248, 113, 113, 0.35)"
           : lit
-            ? "rgba(229, 169, 60, 0.55)"
-            : "rgba(243, 241, 235, 0.12)";
+            ? "rgba(126, 166, 255, 0.55)"
+            : "rgba(255, 255, 255, 0.14)";
         ctx.lineWidth = lit ? 1.75 : 1;
         ctx.setLineDash(lit ? [] : [4, 4]);
         ctx.beginPath();
@@ -68,7 +68,7 @@ export function VaultFlowCanvas({
         if (!prefersReduced && lit) {
           const p = (tick * 0.014 + i * 0.33) % 1;
           const px = x1 + 13 + (x2 - x1 - 26) * p;
-          ctx.fillStyle = "#e5a93c";
+          ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.arc(px, cy, 2.75, 0, Math.PI * 2);
           ctx.fill();
@@ -83,17 +83,17 @@ export function VaultFlowCanvas({
         ctx.fillStyle = circuitBroken && isCurrent
           ? "rgba(239, 68, 68, 0.18)"
           : isCurrent
-            ? "rgba(229, 169, 60, 0.18)"
+            ? "rgba(255, 255, 255, 0.16)"
             : isDone
               ? "rgba(52, 211, 153, 0.14)"
-              : "rgba(243, 241, 235, 0.03)";
+              : "rgba(255, 255, 255, 0.03)";
         ctx.strokeStyle = circuitBroken && isCurrent
           ? "#f87171"
           : isCurrent
-            ? "#e5a93c"
+            ? "#ffffff"
             : isDone
               ? "#34d399"
-              : "rgba(243, 241, 235, 0.22)";
+              : "rgba(255, 255, 255, 0.22)";
         ctx.lineWidth = isCurrent ? 1.75 : 1;
 
         ctx.beginPath();
