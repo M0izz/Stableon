@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { tusd8Domain } from "./contracts";
 
-/** EIP-712 types for the message a buyer signs to pay `Checkout.payWithAuthorization`. */
+/** EIP-712 types for the message a backer or payer signs for ProofCrowd EIP-3009 settlement. */
 export const receiveWithAuthorizationTypes = {
   ReceiveWithAuthorization: [
     { name: "from", type: "address" },
@@ -13,23 +13,21 @@ export const receiveWithAuthorizationTypes = {
   ],
 } as const;
 
-export interface CheckoutAuthorization {
+export interface VaultAuthorization {
   from: Address;
-  /** Must be the Checkout contract. */
+  /** Must be the ProofCrowdVault contract. */
   to: Address;
   value: bigint;
   validAfter: bigint;
   validBefore: bigint;
-  /** Must be `Checkout.authorizationNonce(orderId)`. */
+  /** Must match `ProofCrowdVault.authorizationNonce(...)` or service order nonce. */
   nonce: Hex;
 }
 
 /**
  * Typed data for `signTypedData` (viem / wagmi). Pass the result straight to the wallet.
- *
- *   const sig = await walletClient.signTypedData({ account, ...checkoutTypedData(...) })
  */
-export function checkoutTypedData(chainId: number, token: Address, message: CheckoutAuthorization) {
+export function vaultAuthorizationTypedData(chainId: number, token: Address, message: VaultAuthorization) {
   return {
     domain: tusd8Domain(chainId, token),
     types: receiveWithAuthorizationTypes,

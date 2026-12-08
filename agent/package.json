@@ -9,8 +9,12 @@
     "dev": "tsx src/server.ts",
     "mcp": "tsx src/mcp.ts",
     "deploy:aevum": "tsx src/deployAevum.ts",
+    "preflight:aevum": "tsx src/preflightAevum.ts",
+    "seed:aevum": "tsx src/seedAevum.ts",
+    "evidence:aevum": "tsx src/evidence.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/selftest.ts"
+    "test": "tsx src/selftest.ts",
+    "test:mutation": "tsx src/mutationCheck.ts"
   },
   "dependencies": {
     "@aevum-kit/aevum": "workspace:*",

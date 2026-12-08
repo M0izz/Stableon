@@ -80,3 +80,12 @@ export function buildPayrollMerklePackage(entries: ConfidentialPayrollEntry[]): 
 
   return { root, entries: auditedEntries };
 }
+
+/** Verifies a selective-disclosure Merkle inclusion proof against `root`. */
+export function verifyPayrollInclusion(entry: ConfidentialPayrollEntry, proof: Hex[], root: Hex): boolean {
+  let computed = computePayrollLeaf(entry);
+  for (const p of proof) {
+    computed = hashPair(computed, p);
+  }
+  return computed.toLowerCase() === root.toLowerCase();
+}

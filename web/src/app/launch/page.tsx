@@ -138,6 +138,34 @@ export default function LaunchCampaignPage() {
     setMerkleRoots([]);
   }
 
+  function addSplit(mIdx: number) {
+    setMilestones((prev) =>
+      prev.map((item, i) =>
+        i === mIdx
+          ? {
+              ...item,
+              splits: [
+                ...item.splits,
+                { wallet: "", handle: "", role: "Contributor", shareBps: 0, vestingDuration: 0 },
+              ],
+            }
+          : item,
+      ),
+    );
+    setMerkleRoots([]);
+  }
+
+  function removeSplit(mIdx: number, sIdx: number) {
+    setMilestones((prev) =>
+      prev.map((item, i) =>
+        i === mIdx && item.splits.length > 1
+          ? { ...item, splits: item.splits.filter((_, j) => j !== sIdx) }
+          : item,
+      ),
+    );
+    setMerkleRoots([]);
+  }
+
   function generateSecurityBundles() {
     const pq = generatePqHashChainClient(milestones.length);
     setPqBundle(pq);
@@ -464,8 +492,47 @@ export default function LaunchCampaignPage() {
                       />
                     </label>
 
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 8,
+                        marginTop: 4,
+                      }}
+                    >
+                      <span className="fine">
+                        Contributor Splits (sum:{" "}
+                        <strong
+                          className="num"
+                          style={{
+                            color:
+                              m.splits.reduce((a, b) => a + Number(b.shareBps || 0), 0) === 10000
+                                ? "var(--good)"
+                                : "var(--warn)",
+                          }}
+                        >
+                          {m.splits.reduce((a, b) => a + Number(b.shareBps || 0), 0)} / 10000 bps
+                        </strong>
+                        )
+                      </span>
+                      <button type="button" className="btn ghost small" onClick={() => addSplit(mIdx)}>
+                        <Plus size={12} /> Add Split
+                      </button>
+                    </div>
+
                     {m.splits.map((s, sIdx) => (
-                      <div key={sIdx} className="grid-2">
+                      <div key={sIdx} className="stack" style={{ gap: 8, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span className="fine">Split #{sIdx + 1}</span>
+                          {m.splits.length > 1 && (
+                            <button type="button" className="btn ghost small" onClick={() => removeSplit(mIdx, sIdx)}>
+                              <Trash2 size={12} /> Remove
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid-2">
                         <label className="field-label">
                           Contributor Wallet
                           <input
@@ -555,6 +622,7 @@ export default function LaunchCampaignPage() {
                             }}
                           />
                         </label>
+                        </div>
                       </div>
                     ))}
                   </div>

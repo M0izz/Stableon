@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       testsTotal === undefined || testsTotal === 0 || (testsPassed !== undefined && testsPassed >= testsTotal);
 
     const firewallBlocked = injectionHits.length > 0;
+    const analysisMode = "deterministic-firewall" as const;
     const passed = !firewallBlocked && proofUriValid && commitFormatValid && testSuitePassed;
     const policyVerdict = firewallBlocked
       ? "BLOCKED_BY_FIREWALL"
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
     const summary = firewallBlocked
       ? `Blocked by Anti-Prompt-Injection Firewall (${injectionHits.map((h) => h.ruleId).join(", ")})`
       : passed
-        ? `Verified deliverable (commit=${commitSha ?? "n/a"}, tests=${testsPassed ?? 0}/${testsTotal ?? 0})`
+        ? `Verified deliverable [${analysisMode}] (commit=${commitSha ?? "n/a"}, tests=${testsPassed ?? 0}/${testsTotal ?? 0})`
         : `Evidence check failed (uri=${proofUriValid}, commit=${commitFormatValid}, tests=${testSuitePassed})`;
 
     const evidenceHash = keccak256(
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
         JSON.stringify({
           deliverableHash,
           policyVerdict,
+          analysisMode,
           injectionRuleIds: injectionHits.map((h) => h.ruleId),
           proofUriValid,
           commitFormatValid,
@@ -66,6 +68,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       passed,
       firewallBlocked,
+      analysisMode,
       deliverableHash,
       evidenceHash,
       injectionHits,

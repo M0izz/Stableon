@@ -1,0 +1,130 @@
+{
+  "generatedAt": "2026-12-08T19:44:49.409Z",
+  "chainId": 44005,
+  "fromBlock": "5218236",
+  "latestBlock": "5222086",
+  "contracts": {
+    "registry": "0x59dc099833a317a6b0eec7a09d3a128edab150f1",
+    "passNft": "0x23af0288ec3b87d5fa722032e258a1d5ba03af9f",
+    "vault": "0xecd5267431ae88ed63bb12de5c3c56f7284317be"
+  },
+  "passportsRegistered": [
+    {
+      "tx": "0x3a635fb24158c3d3ae610755812259a24a7a79368288691e26003d4d8fd764ab",
+      "handle": "stableon_v_1120",
+      "wallet": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408"
+    }
+  ],
+  "payrollClaims": [
+    "0x5abb53cb96ba4a287d5425ca64cef937eb48f74db39ed602f4abb4c287386a86",
+    "0x393cda960c63cdb031f7c720274c9e37b601ffc6fb58562299b0ea07dbaf9286"
+  ],
+  "campaigns": [
+    {
+      "id": 1,
+      "title": "Stableon Autonomous SDK & Streaming Vault",
+      "creator": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408",
+      "verifier": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408",
+      "goalTusd8": "2",
+      "totalFundedTusd8": "2",
+      "totalReleasedTusd8": "2",
+      "totalRefundedTusd8": "0",
+      "totalRevenueTusd8": "1",
+      "circuitBreakerTripped": false,
+      "rageQuitEligible": false,
+      "receipts": {
+        "created": [
+          "0x6521c1d78061fc6e6216441fdf833c7e7b3a375ca769067e6cac1dfa03ac1a96"
+        ],
+        "funded": [
+          "0xaea8840e9d18853d888210ef0907262316afdc4308a39ec32500e0e30a6c115d"
+        ],
+        "deliverables": [
+          "0xa4473d5b0325257c0af8c301db7c92da59749de9d596c194496d188fe6e473c4",
+          "0xfa6e5057960a073f59522108ad76795f954d18bd53352799f771890308485c61"
+        ],
+        "attested": [
+          "0xa55a05b12afde642cde9591dc67b4fd58de0cde51d533449e406b8b20215ff77",
+          "0x0e4b5bef781d0b7534b054d808874d9d0a4340fa86362550d6a968a0b97c7697"
+        ],
+        "finalized": [
+          "0x5abb53cb96ba4a287d5425ca64cef937eb48f74db39ed602f4abb4c287386a86",
+          "0x7558155b6ea95ef721fa0da01d4c40386603caa36cb7d51d1a3503cbb6e37430"
+        ],
+        "freezeVotes": [],
+        "circuitBreaker": [],
+        "rageQuits": [],
+        "servicePayments": [
+          "0xba0b356bbc0ee2c1fda1322411d3e301b5130906bba76ef57e8dcf98583cff1c"
+        ],
+        "royaltyClaims": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Sentinel Oracle Beta (Dispute & Rage-Quit Demo)",
+      "creator": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408",
+      "verifier": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408",
+      "goalTusd8": "2",
+      "totalFundedTusd8": "1.5",
+      "totalReleasedTusd8": "0",
+      "totalRefundedTusd8": "1.5",
+      "totalRevenueTusd8": "0",
+      "circuitBreakerTripped": true,
+      "rageQuitEligible": true,
+      "receipts": {
+        "created": [
+          "0x27ae128ba1f47660d3280f1757d2ecb86e2652b080115baaa425bfe28fdc88d2"
+        ],
+        "funded": [
+          "0xa59b4e7db556bf09c583a68f89cf0204fe23cb28692ea3d9522397b0161ddcda"
+        ],
+        "deliverables": [
+          "0xa2876c97b379c60245f2282862546936d916830130bdef8b4dda76cf6dcff5fe"
+        ],
+        "attested": [
+          "0x4da3261d66f5a61bd3a41789213f50b3dd83ce2d967f3885e33931cd46a4e7e1"
+        ],
+        "finalized": [],
+        "freezeVotes": [
+          "0xea7abcfc2a1f4ba0233d9665b98293a4d734d84a94ff7c16aa45e8f03a824ac0"
+        ],
+        "circuitBreaker": [
+          "0xea7abcfc2a1f4ba0233d9665b98293a4d734d84a94ff7c16aa45e8f03a824ac0"
+        ],
+        "rageQuits": [
+          "0xcabc9d8bd2a3527e19aa1634c11efd853e18cb45e0d4f64d6182f99e4714fa17"
+        ],
+        "servicePayments": [],
+        "royaltyClaims": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Open Escrow: QDay MCP & CoP Security Oracle",
+      "creator": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408",
+      "verifier": "0x1120EE378abDA606dB9CF48015DdFbe2B136A408",
+      "goalTusd8": "5",
+      "totalFundedTusd8": "0",
+      "totalReleasedTusd8": "0",
+      "totalRefundedTusd8": "0",
+      "totalRevenueTusd8": "0",
+      "circuitBreakerTripped": false,
+      "rageQuitEligible": false,
+      "receipts": {
+        "created": [
+          "0xb108d23f18a8bbe5f3129273dcac101433a274d716c3629616f668375be648bf"
+        ],
+        "funded": [],
+        "deliverables": [],
+        "attested": [],
+        "finalized": [],
+        "freezeVotes": [],
+        "circuitBreaker": [],
+        "rageQuits": [],
+        "servicePayments": [],
+        "royaltyClaims": []
+      }
+    }
+  ]
+}

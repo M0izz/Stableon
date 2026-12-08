@@ -26,6 +26,7 @@ import {
   authorizationWindow,
   erc20Abi,
   proofCrowdVaultAbi,
+  proofPassNftAbi,
   receiveWithAuthorizationTypes,
   tusd8Domain,
   txUrl,
@@ -33,7 +34,9 @@ import {
 import { formatUnits, keccak256, parseUnits, stringToHex, toHex, type Address, type Hex } from "viem";
 import { useAccount, usePublicClient, useSignTypedData, useWriteContract } from "wagmi";
 import { ContractConfigBanner } from "@/components/ContractConfigBanner";
+import { VaultFlowCanvas } from "@/components/VaultFlowCanvas";
 import { useToken } from "@/components/useToken";
+import receiptsData from "@/generated/receipts.json";
 import { explain } from "@/lib/errors";
 import { useNetwork } from "@/lib/network";
 import { useProofCrowdAddresses } from "@/lib/useAddresses";
@@ -138,7 +141,7 @@ function shortAddr(addr: string) {
 
 export default function CampaignsPage() {
   const { net } = useNetwork();
-  const { vault, configured } = useProofCrowdAddresses();
+  const { passNft, vault, configured } = useProofCrowdAddresses();
   const { address: userAddress, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: net.chain.id });
   const { writeContractAsync } = useWriteContract();
@@ -146,6 +149,7 @@ export default function CampaignsPage() {
   const { address: tokenAddress, decimals, symbol } = useToken();
 
   const [campaigns, setCampaigns] = useState<CampaignView[]>([]);
+  const [userPassByCampaign, setUserPassByCampaign] = useState<Record<string, bigint>>({});
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<"all" | "open" | "building">("all");
   const [activeStage, setActiveStage] = useState(0);
@@ -162,6 +166,7 @@ export default function CampaignsPage() {
   const loadCampaigns = useCallback(async () => {
     if (!publicClient || !vault) {
       setCampaigns([]);
+      setUserPassByCampaign({});
       return;
     }
     setLoading(true);
@@ -172,79 +177,80 @@ export default function CampaignsPage() {
         functionName: "nextCampaignId",
       });
       const count = Number(nextId) - 1;
-      const list: CampaignView[] = [];
-      for (let i = 1; i <= count; i++) {
-        const cid = BigInt(i);
-        const [c, rq] = await Promise.all([
-          publicClient.readContract({
-            address: vault,
-            abi: proofCrowdVaultAbi,
-            functionName: "getCampaign",
-            args: [cid],
-          }),
-          publicClient.readContract({
-            address: vault,
-            abi: proofCrowdVaultAbi,
-            functionName: "isRageQuitEligible",
-            args: [cid],
-          }),
-        ]);
-        const milestones: MilestoneView[] = [];
-        for (let m = 0; m < Number(c.milestoneCount); m++) {
-          const [ms, splits] = await Promise.all([
+      const list = await Promise.all(
+        Array.from({ length: count }, (_, idx) => BigInt(idx + 1)).map(async (cid) => {
+          const [c, rq] = await Promise.all([
             publicClient.readContract({
               address: vault,
               abi: proofCrowdVaultAbi,
-              functionName: "getMilestone",
-              args: [cid, BigInt(m)],
+              functionName: "getCampaign",
+              args: [cid],
             }),
             publicClient.readContract({
               address: vault,
               abi: proofCrowdVaultAbi,
-              functionName: "getMilestoneSplits",
-              args: [cid, BigInt(m)],
+              functionName: "isRageQuitEligible",
+              args: [cid],
             }),
           ]);
-          milestones.push({
-            allocationBps: Number(ms.allocationBps),
-            deadline: ms.deadline,
-            deliverableHash: ms.deliverableHash,
-            proofURI: ms.proofURI,
-            unlocksAt: ms.unlocksAt,
-            status: Number(ms.status),
-            disputeVotesAmount: ms.disputeVotesAmount,
-            payrollMerkleRoot: ms.payrollMerkleRoot,
-            splits: splits.map((s) => ({
-              wallet: s.wallet,
-              handle: s.handle,
-              shareBps: Number(s.shareBps),
-              vestingDuration: s.vestingDuration,
-            })),
-          });
-        }
-        list.push({
-          id: c.id,
-          title: c.title,
-          creator: c.creator,
-          verifier: c.verifier,
-          goalAmount: c.goalAmount,
-          totalFunded: c.totalFunded,
-          activeStakeAmount: c.activeStakeAmount,
-          totalReleased: c.totalReleased,
-          royaltyBps: Number(c.royaltyBps),
-          fundingDeadline: c.fundingDeadline,
-          challengeWindow: c.challengeWindow,
-          minMilestoneCooldown: c.minMilestoneCooldown,
-          nextMilestoneIndex: c.nextMilestoneIndex,
-          milestoneCount: c.milestoneCount,
-          pqHashChainCommitment: c.pqHashChainCommitment,
-          totalRevenueCollected: c.totalRevenueCollected,
-          cancelled: c.cancelled,
-          circuitBreakerTripped: c.circuitBreakerTripped,
-          rageQuitEligible: rq,
-          milestones,
-        });
-      }
+          const milestones = await Promise.all(
+            Array.from({ length: Number(c.milestoneCount) }, (_, m) => m).map(async (m) => {
+              const [ms, splits] = await Promise.all([
+                publicClient.readContract({
+                  address: vault,
+                  abi: proofCrowdVaultAbi,
+                  functionName: "getMilestone",
+                  args: [cid, BigInt(m)],
+                }),
+                publicClient.readContract({
+                  address: vault,
+                  abi: proofCrowdVaultAbi,
+                  functionName: "getMilestoneSplits",
+                  args: [cid, BigInt(m)],
+                }),
+              ]);
+              return {
+                allocationBps: Number(ms.allocationBps),
+                deadline: ms.deadline,
+                deliverableHash: ms.deliverableHash,
+                proofURI: ms.proofURI,
+                unlocksAt: ms.unlocksAt,
+                status: Number(ms.status),
+                disputeVotesAmount: ms.disputeVotesAmount,
+                payrollMerkleRoot: ms.payrollMerkleRoot,
+                splits: splits.map((s) => ({
+                  wallet: s.wallet,
+                  handle: s.handle,
+                  shareBps: Number(s.shareBps),
+                  vestingDuration: s.vestingDuration,
+                })),
+              } satisfies MilestoneView;
+            }),
+          );
+          return {
+            id: c.id,
+            title: c.title,
+            creator: c.creator,
+            verifier: c.verifier,
+            goalAmount: c.goalAmount,
+            totalFunded: c.totalFunded,
+            activeStakeAmount: c.activeStakeAmount,
+            totalReleased: c.totalReleased,
+            royaltyBps: Number(c.royaltyBps),
+            fundingDeadline: c.fundingDeadline,
+            challengeWindow: c.challengeWindow,
+            minMilestoneCooldown: c.minMilestoneCooldown,
+            nextMilestoneIndex: c.nextMilestoneIndex,
+            milestoneCount: c.milestoneCount,
+            pqHashChainCommitment: c.pqHashChainCommitment,
+            totalRevenueCollected: c.totalRevenueCollected,
+            cancelled: c.cancelled,
+            circuitBreakerTripped: c.circuitBreakerTripped,
+            rageQuitEligible: rq,
+            milestones,
+          } satisfies CampaignView;
+        }),
+      );
       setCampaigns(list.reverse());
 
       if (userAddress && tokenAddress) {
@@ -255,6 +261,44 @@ export default function CampaignsPage() {
           args: [userAddress],
         });
         setUserTokenBalance(bal);
+      }
+
+      if (userAddress && passNft) {
+        const nextPassId = await publicClient.readContract({
+          address: vault,
+          abi: proofCrowdVaultAbi,
+          functionName: "nextPassId",
+        });
+        const passMap: Record<string, bigint> = {};
+        const passIds = Array.from({ length: Math.max(0, Number(nextPassId) - 1) }, (_, idx) => BigInt(idx + 1));
+        await Promise.all(
+          passIds.map(async (pid) => {
+            try {
+              const owner = await publicClient.readContract({
+                address: passNft,
+                abi: proofPassNftAbi,
+                functionName: "ownerOf",
+                args: [pid],
+              });
+              if (owner.toLowerCase() === userAddress.toLowerCase()) {
+                const pos = await publicClient.readContract({
+                  address: vault,
+                  abi: proofCrowdVaultAbi,
+                  functionName: "getPassPosition",
+                  args: [pid],
+                });
+                if (!pos.refunded && !passMap[pos.campaignId.toString()]) {
+                  passMap[pos.campaignId.toString()] = pid;
+                }
+              }
+            } catch {
+              // burned pass
+            }
+          }),
+        );
+        setUserPassByCampaign(passMap);
+      } else {
+        setUserPassByCampaign({});
       }
     } catch (err) {
       console.error(err);
@@ -476,6 +520,60 @@ export default function CampaignsPage() {
     }
   }
 
+  async function handleVoteFreeze(c: CampaignView, mIdx: number, passId: bigint) {
+    if (!vault || !publicClient) return;
+    const key = `freeze-${c.id}-${mIdx}`;
+    setBusyKey(key);
+    setTxNotice(null);
+    try {
+      const txHash = await writeContractAsync({
+        address: vault,
+        abi: proofCrowdVaultAbi,
+        functionName: "voteFreezeMilestone",
+        args: [passId, BigInt(mIdx)],
+        type: "legacy",
+      });
+      await publicClient.waitForTransactionReceipt({ hash: txHash });
+      setTxNotice({
+        kind: "good",
+        text: `Freeze vote recorded with ProofPass #${passId.toString()} on Milestone #${mIdx + 1}.`,
+        hash: txHash,
+      });
+      await loadCampaigns();
+    } catch (err) {
+      setTxNotice({ kind: "bad", text: explain(err) });
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleCancelCampaign(c: CampaignView) {
+    if (!vault || !publicClient) return;
+    const key = `cancel-${c.id}`;
+    setBusyKey(key);
+    setTxNotice(null);
+    try {
+      const txHash = await writeContractAsync({
+        address: vault,
+        abi: proofCrowdVaultAbi,
+        functionName: "cancelCampaign",
+        args: [c.id],
+        type: "legacy",
+      });
+      await publicClient.waitForTransactionReceipt({ hash: txHash });
+      setTxNotice({
+        kind: "good",
+        text: `Campaign #${c.id.toString()} cancelled; remaining backers can Rage-Quit in Portfolio.`,
+        hash: txHash,
+      });
+      await loadCampaigns();
+    } catch (err) {
+      setTxNotice({ kind: "bad", text: explain(err) });
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   const stats = useMemo(() => {
     const totalFunded = campaigns.reduce((acc, c) => acc + c.totalFunded, 0n);
     const totalRevenue = campaigns.reduce((acc, c) => acc + c.totalRevenueCollected, 0n);
@@ -635,6 +733,12 @@ export default function CampaignsPage() {
                 </div>
               </motion.div>
             </AnimatePresence>
+
+            <VaultFlowCanvas
+              activeStage={activeStage}
+              fundedRatio={campaigns[0]?.goalAmount ? Number(campaigns[0].totalFunded) / Math.max(1, Number(campaigns[0].goalAmount)) : 0.72}
+              circuitBroken={campaigns.some((c) => c.circuitBreakerTripped)}
+            />
           </div>
         </section>
 
@@ -833,66 +937,128 @@ export default function CampaignsPage() {
                       })}
                     </div>
 
-                    {/* Funding Bar */}
-                    <div
-                      className="subcard"
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 12,
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                        <input
-                          className="field"
-                          style={{ width: 120 }}
-                          type="number"
-                          min="1"
-                          step="1"
-                          disabled={fundingLocked}
-                          value={fundAmount[c.id.toString()] ?? "5"}
-                          onChange={(e) => setFundAmount((prev) => ({ ...prev, [c.id.toString()]: e.target.value }))}
-                          aria-label={`Fund amount in ${symbol}`}
-                        />
-                        <label
+                    {/* Funding Bar (cleanly replaced by outcome bar on closed/settled campaigns) */}
+                    {(() => {
+                      const allDone = c.nextMilestoneIndex >= c.milestoneCount && c.milestoneCount > 0n;
+                      const receiptEntry = (
+                        receiptsData.campaigns as Array<{
+                          id: number;
+                          receipts?: Record<string, string[]>;
+                        }>
+                      )?.find((r) => BigInt(r.id) === c.id);
+                      const lastTx =
+                        receiptEntry?.receipts?.finalized?.[0] ??
+                        receiptEntry?.receipts?.rageQuits?.[0] ??
+                        receiptEntry?.receipts?.funded?.[0] ??
+                        receiptEntry?.receipts?.created?.[0];
+
+                      if (c.cancelled || c.circuitBreakerTripped || allDone || fundingLocked) {
+                        return (
+                          <div
+                            className="subcard"
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: 10,
+                            }}
+                          >
+                            <span className="fine">
+                              {c.cancelled
+                                ? "Campaign cancelled — unspent escrow is redeemable via Rage-Quit in Portfolio."
+                                : c.circuitBreakerTripped
+                                  ? "Circuit breaker tripped by backer quorum — Rage-Quit refunds active in Portfolio."
+                                  : allDone
+                                    ? "All milestones finalized & payroll distributed."
+                                    : "Backing locked — Milestone 1 is already underway."}
+                            </span>
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                              {lastTx && net.hasExplorer && (
+                                <a href={txUrl(lastTx)} target="_blank" rel="noreferrer" className="btn ghost small">
+                                  On-Chain Receipt <ExternalLink size={12} />
+                                </a>
+                              )}
+                              {!c.cancelled &&
+                                userAddress?.toLowerCase() === c.creator.toLowerCase() &&
+                                (c.totalFunded === 0n || BigInt(Math.floor(Date.now() / 1000)) > c.fundingDeadline) && (
+                                  <button
+                                    type="button"
+                                    className="btn ghost small"
+                                    disabled={busyKey === `cancel-${c.id}`}
+                                    onClick={() => void handleCancelCampaign(c)}
+                                  >
+                                    Cancel Campaign
+                                  </button>
+                                )}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          className="subcard"
                           style={{
-                            display: "inline-flex",
+                            display: "flex",
+                            flexWrap: "wrap",
                             alignItems: "center",
-                            gap: 6,
-                            fontSize: 13,
-                            color: "var(--text-2)",
-                            cursor: "pointer",
+                            justifyContent: "space-between",
+                            gap: 12,
                           }}
                         >
-                          <input
-                            type="checkbox"
-                            disabled={fundingLocked}
-                            checked={Boolean(gaslessMode[c.id.toString()])}
-                            onChange={(e) =>
-                              setGaslessMode((prev) => ({ ...prev, [c.id.toString()]: e.target.checked }))
-                            }
-                          />
-                          <Zap size={13} color="var(--cyan)" /> Gasless EIP-3009
-                        </label>
-                      </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            <input
+                              className="field"
+                              style={{ width: 120 }}
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={fundAmount[c.id.toString()] ?? "5"}
+                              onChange={(e) => setFundAmount((prev) => ({ ...prev, [c.id.toString()]: e.target.value }))}
+                              aria-label={`Fund amount in ${symbol}`}
+                            />
+                            <label
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 6,
+                                fontSize: 13,
+                                color: "var(--text-2)",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={Boolean(gaslessMode[c.id.toString()])}
+                                onChange={(e) =>
+                                  setGaslessMode((prev) => ({ ...prev, [c.id.toString()]: e.target.checked }))
+                                }
+                              />
+                              <Zap size={13} color="var(--cyan)" /> Gasless EIP-3009
+                            </label>
+                          </div>
 
-                      {fundingLocked ? (
-                        <span className="fine">Funding closed because Milestone 1 is already underway.</span>
-                      ) : (
-                        <motion.button
-                          type="button"
-                          className="btn"
-                          whileTap={{ scale: 0.97 }}
-                          disabled={!isConnected || busyKey === `fund-${c.id}`}
-                          onClick={() => void handleFund(c)}
-                        >
-                          {busyKey === `fund-${c.id}` ? <Loader2 size={14} className="spin" /> : <Coins size={14} />}
-                          {busyKey === `fund-${c.id}` ? "Minting ProofPass..." : `Back & Mint ProofPass`}
-                        </motion.button>
-                      )}
-                    </div>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            {lastTx && net.hasExplorer && (
+                              <a href={txUrl(lastTx)} target="_blank" rel="noreferrer" className="btn ghost small">
+                                Receipt <ExternalLink size={12} />
+                              </a>
+                            )}
+                            <motion.button
+                              type="button"
+                              className="btn"
+                              whileTap={{ scale: 0.97 }}
+                              disabled={!isConnected || busyKey === `fund-${c.id}`}
+                              onClick={() => void handleFund(c)}
+                            >
+                              {busyKey === `fund-${c.id}` ? <Loader2 size={14} className="spin" /> : <Coins size={14} />}
+                              {busyKey === `fund-${c.id}` ? "Minting ProofPass..." : `Back & Mint ProofPass`}
+                            </motion.button>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Milestone Detail Cards */}
                     <div className="stack" style={{ gap: 10 }}>
@@ -1012,6 +1178,43 @@ export default function CampaignsPage() {
                                       )}
                                       Finalize Milestone &amp; Release Payroll
                                     </button>
+                                  </div>
+                                )}
+
+                                {(m.status === 1 || m.status === 2) && !c.circuitBreakerTripped && (
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "space-between",
+                                      flexWrap: "wrap",
+                                      gap: 8,
+                                      paddingTop: 6,
+                                      borderTop: "1px dashed var(--line)",
+                                    }}
+                                  >
+                                    <span className="fine num">
+                                      Backer Freeze Quorum:{" "}
+                                      <strong>
+                                        {formatUnits(m.disputeVotesAmount, decimals)} /{" "}
+                                        {formatUnits((c.activeStakeAmount * 2000n) / 10000n, decimals)} {symbol} (20%)
+                                      </strong>
+                                    </span>
+                                    {userPassByCampaign[c.id.toString()] !== undefined && (
+                                      <button
+                                        type="button"
+                                        className="btn danger small"
+                                        disabled={busyKey === `freeze-${c.id}-${idx}`}
+                                        onClick={() => void handleVoteFreeze(c, idx, userPassByCampaign[c.id.toString()])}
+                                      >
+                                        {busyKey === `freeze-${c.id}-${idx}` ? (
+                                          <Loader2 size={13} className="spin" />
+                                        ) : (
+                                          <Flame size={13} />
+                                        )}
+                                        Vote Freeze (Pass #{userPassByCampaign[c.id.toString()].toString()})
+                                      </button>
+                                    )}
                                   </div>
                                 )}
                               </div>

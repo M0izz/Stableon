@@ -18,8 +18,12 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
-import { keccak256, stringToHex, type Hex } from "viem";
+import { keccak256, stringToHex, type Address, type Hex } from "viem";
+import { usePublicClient } from "wagmi";
+import { proofCrowdVaultAbi } from "@aevum-kit/aevum";
+import { useNetwork } from "@/lib/network";
 import { buildPayrollMerkleClient, detectHandleSpoofing, generatePqHashChainClient } from "@/lib/security";
+import { useProofCrowdAddresses } from "@/lib/useAddresses";
 
 type VectorId = "injection" | "spoof" | "pq" | "merkle";
 
@@ -57,10 +61,19 @@ const HANDLE_PRESETS = [
 ];
 
 export default function RedTeamArenaPage() {
+  const { net } = useNetwork();
+  const { vault } = useProofCrowdAddresses();
+  const publicClient = usePublicClient({ chainId: net.chain.id });
   const [activeVector, setActiveVector] = useState<VectorId>("injection");
   const [logs, setLogs] = useState<AttackLog[]>([]);
   const [customSummary, setCustomSummary] = useState(INJECTION_PRESETS[0].text);
   const [customHandle, setCustomHandle] = useState(HANDLE_PRESETS[0].value);
+  const [auditCampaignId, setAuditCampaignId] = useState("1");
+  const [auditMilestoneIdx, setAuditMilestoneIdx] = useState("0");
+  const [auditWallet, setAuditWallet] = useState("0x1120EE378abDA606dB9CF48015DdFbe2B136A408");
+  const [auditRole, setAuditRole] = useState("Protocol Engineer");
+  const [auditShareBps, setAuditShareBps] = useState("10000");
+  const [auditSaltText, setAuditSaltText] = useState("c1-m0-salt");
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedJson, setExpandedJson] = useState<Record<string, boolean>>({});
@@ -493,9 +506,30 @@ export default function RedTeamArenaPage() {
                 <p className="fine">
                   ProofCrowd anchors only <code>payrollMerkleRoot</code> on-chain. Builders can share an isolated
                   inclusion proof with tax auditors or grant reviewers for one contributor without exposing teammate
-                  splits.
+                  splits, and verify against <code>ProofCrowdVault.verifyPayrollLeaf</code> on-chain.
                 </p>
-                <div>
+                <div className="grid-2">
+                  <label className="field-label">
+                    Campaign ID
+                    <input className="field" value={auditCampaignId} onChange={(e) => setAuditCampaignId(e.target.value)} />
+                  </label>
+                  <label className="field-label">
+                    Milestone Index (0-based)
+                    <input className="field" value={auditMilestoneIdx} onChange={(e) => setAuditMilestoneIdx(e.target.value)} />
+                  </label>
+                  <label className="field-label">
+                    Contributor Wallet
+                    <input className="field" value={auditWallet} onChange={(e) => setAuditWallet(e.target.value)} />
+                  </label>
+                  <label className="field-label">
+                    Share (bps) · Role
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <input className="field" style={{ width: 92 }} value={auditShareBps} onChange={(e) => setAuditShareBps(e.target.value)} />
+                      <input className="field" value={auditRole} onChange={(e) => setAuditRole(e.target.value)} />
+                    </div>
+                  </label>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <motion.button
                     type="button"
                     className="btn secondary"
@@ -503,6 +537,67 @@ export default function RedTeamArenaPage() {
                     onClick={runPrivateMerkleAuditDemo}
                   >
                     <FileKey2 size={14} /> Generate Selective Audit Proof
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    className="btn"
+                    whileTap={{ scale: 0.97 }}
+                    disabled={!vault || !publicClient}
+                    onClick={async () => {
+                      if (!vault || !publicClient) return;
+                      const salt0 = keccak256(stringToHex(auditSaltText || "c1-m0-salt")) as Hex;
+                      const pkg = buildPayrollMerkleClient([
+                        {
+                          wallet: auditWallet as Address,
+                          role: auditRole,
+                          shareBps: Number(auditShareBps || 10000),
+                          salt: salt0,
+                        },
+                      ]);
+                      try {
+                        const verifiedOnChain = await publicClient.readContract({
+                          address: vault,
+                          abi: proofCrowdVaultAbi,
+                          functionName: "verifyPayrollLeaf",
+                          args: [
+                            BigInt(auditCampaignId || "1"),
+                            BigInt(auditMilestoneIdx || "0"),
+                            pkg.entries[0].proof,
+                            auditWallet as Address,
+                            auditRole,
+                            BigInt(auditShareBps || 10000),
+                            salt0,
+                          ],
+                        });
+                        pushLog({
+                          vector: "merkle",
+                          title: "On-Chain ProofCrowdVault.verifyPayrollLeaf Check",
+                          badge: verifiedOnChain ? "ON_CHAIN_MATCH" : "ROOT_MISMATCH",
+                          verdict: verifiedOnChain ? "VERIFIED" : "WARNING",
+                          detail: verifiedOnChain
+                            ? "ProofCrowdVault verified inclusion of the disclosed payroll entry against the committed on-chain Merkle root."
+                            : "Generated demo leaf does not match this live campaign's committed payrollMerkleRoot (expected unless campaign used these exact inputs).",
+                          payload: {
+                            vault,
+                            campaignId: auditCampaignId,
+                            milestoneIndex: auditMilestoneIdx,
+                            verifiedOnChain,
+                            computedRoot: pkg.root,
+                          },
+                        });
+                      } catch (err) {
+                        pushLog({
+                          vector: "merkle",
+                          title: "On-Chain ProofCrowdVault.verifyPayrollLeaf Check",
+                          badge: "RPC_ERROR",
+                          verdict: "WARNING",
+                          detail: err instanceof Error ? err.message : String(err),
+                          payload: { vault, campaignId: auditCampaignId },
+                        });
+                      }
+                    }}
+                  >
+                    <ShieldCheck size={14} /> Verify Leaf On-Chain
                   </motion.button>
                 </div>
               </motion.div>

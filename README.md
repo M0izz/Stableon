@@ -59,22 +59,39 @@ Traditional crowdfunding, DAO grants, and naive AI treasury agents share three c
 
 ## Architecture
 
-```text
-  Backer (tUSD8 / EIP-3009) ──▶ ProofCrowdVault ──▶ Mints ProofPassNFT (Digital Ownership)
-                                     │
-         ┌───────────────────────────┼───────────────────────────┐
-         ▼                           ▼                           ▼
-  ERC8004Registry         Post-Quantum Hash-Chain      Challenge Window &
-  (Identity + CoP +       + Velocity Circuit Breaker   20% Backer Freeze Quorum
-   Reputation)                       │                           │
-         │                           ▼                           ▼
-         └──────────▶ Atomic Contributor Payroll & Vesting   Backer Rage-Quit Refund
-                      (Instant + Per-Second Streams)
-                                     │
-                                     ▼
-                      Post-Launch Customer Revenue (`payForService`)
-                      ──▶ Pro-rata tUSD8 Royalties to ProofPassNFT Holders
+```mermaid
+sequenceDiagram
+    participant Backer
+    participant Relayer as EIP-3009 Relayer
+    participant Vault as ProofCrowdVault
+    participant Reg as ERC8004Registry
+    participant Agent as Verifier + Firewall
+
+    Backer->>Vault: fundCampaign() or signed EIP-3009
+    Relayer-->>Vault: fundCampaignWithAuthorization()
+    Vault-->>Backer: Mints ProofPassNFT (Royalty + RageQuit)
+    Agent->>Reg: verifyPayee(wallet, @handle) [CoP]
+    Agent->>Agent: INJ-001..006 Firewall + SSRF + PQ Preimage
+    Agent->>Vault: attestMilestone(deliverableHash, pqPreimage)
+    Note over Vault: Challenge Window (20% Freeze Quorum)
+    Vault->>Backer: payForService() -> Pro-rata tUSD8 Royalties
+    Vault->>Agent: finalizeMilestone() -> Instant / Per-Second Streams
 ```
+
+---
+
+## Evidence: What Is Real, Local, or Simulated
+
+| Layer | Status | Verification Proof |
+|---|---|---|
+| **QDay Aevum Testnet (`44005`) Contracts & 3 Live Campaigns** | **Real, On-Chain** | [`docs/EVIDENCE.md`](docs/EVIDENCE.md) · Auto-indexed via `pnpm evidence:aevum` (`blocks 5218236..5222086`) |
+| **EIP-3009 Gasless Fund, Streaming Payroll, Service Royalties & Rage-Quit** | **Real, On-Chain (`tUSD8`)** | Verified live txs on Campaign #1, #2 & #3 in [`docs/EVIDENCE.md`](docs/EVIDENCE.md) |
+| **Shanghai Bytecode Safety & Proxy Selector Verification** | **Real, Live RPC + Bytecode** | `pnpm preflight:aevum` (`8` bytecode blobs, zero Cancun opcodes) |
+| **Anti-Prompt-Injection Firewall, SSRF, CoP, PQ Chain & Merkle Proofs** | **Real, Deterministic + Seeded Fuzz** | `pnpm test:agent` (`100` seeded fuzz scenarios) & `pnpm test:mutation` (`8/8` security regressions caught) |
+| **Foundry Unit & Fork Tests (`MockUSD8.sol` / Aevum Fork)** | **Local / Fork CI** | `contracts/test/ProofCrowd.t.sol` & `contracts/test/fork/AevumFork.t.sol` (`.github/workflows/ci.yml`) |
+| **Optional Semantic LLM Milestone Reviewer** | **Optional / Honest Fallback** | `deterministic-firewall` by default; `llm+firewall` when `OPENAI_API_KEY` is configured |
+
+See [`THREAT_MODEL.md`](THREAT_MODEL.md) for full threat-to-test mappings and explicit limitations.
 
 ---
 
@@ -129,9 +146,11 @@ cd contracts
 forge test --match-path "test/fork/*" --fork-url https://rpc-test.qday.info -vv --no-dynamic-test-linking
 ```
 
-### 4. Test AI Verifier Firewall, CoP, PQ Chain & Typechecks
+### 4. Test AI Verifier Firewall, Mutation Suite, Preflight & Typechecks
 ```bash
-pnpm test:agent
+pnpm test:agent       # 100 seeded firewall/SSRF/CoP/PQ/Merkle checks
+pnpm test:mutation    # 8 security regression mutations (must catch 8/8)
+pnpm preflight:aevum  # Verifies Shanghai EVM opcodes + live tUSD8 EIP-3009 selectors + contract wiring
 pnpm typecheck
 ```
 
@@ -198,16 +217,16 @@ Exposed MCP tools: `stableon_verify_payee`, `stableon_verify_deliverable`, `stab
 
 ---
 
-## Deployed Contracts
+## Deployed Contracts & Live Evidence
 
-> Fill in after running `pnpm deploy:aevum` with your funded Aevum testnet wallet:
+All contracts below are deployed and wired on **QDay Aevum Testnet (`44005`)** with full multi-campaign transaction receipts recorded in [`docs/EVIDENCE.md`](docs/EVIDENCE.md):
 
 | Contract | Aevum Testnet (`44005`) Address | Explorer |
 |---|---|---|
 | `tUSD8` (Official) | `0x456569838f1d43009A91ebA4263147Afd7233483` | [View](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
-| `ERC8004Registry` | *Pending deploy* | — |
-| `ProofPassNFT` | *Pending deploy* | — |
-| `ProofCrowdVault` | *Pending deploy* | — |
+| `ERC8004Registry` | `0x59dc099833a317a6b0eec7a09d3a128edab150f1` | [View](https://explorer-test.qday.info/address/0x59dc099833a317a6b0eec7a09d3a128edab150f1) |
+| `ProofPassNFT` | `0x23af0288ec3b87d5fa722032e258a1d5ba03af9f` | [View](https://explorer-test.qday.info/address/0x23af0288ec3b87d5fa722032e258a1d5ba03af9f) |
+| `ProofCrowdVault` | `0xecd5267431ae88ed63bb12de5c3c56f7284317be` | [View](https://explorer-test.qday.info/address/0xecd5267431ae88ed63bb12de5c3c56f7284317be) |
 
 ---
 
