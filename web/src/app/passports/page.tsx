@@ -1,22 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  AlertTriangle,
-  Bot,
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Fingerprint,
-  Loader2,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  User,
-  UserCheck,
-} from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2 } from "lucide-react";
 import type { Address } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc8004RegistryAbi, txUrl } from "@aevum-kit/aevum";
@@ -34,9 +19,9 @@ const SPOOF_PRESETS = [
 ];
 
 const ENTITY_OPTIONS = [
-  { value: "0", label: "Human Builder", icon: User },
-  { value: "1", label: "Autonomous AI Agent", icon: Bot },
-  { value: "2", label: "ERC-8004 Verifier", icon: ShieldCheck },
+  { value: "0", label: "Human Builder" },
+  { value: "1", label: "AI Agent" },
+  { value: "2", label: "Verifier" },
 ];
 
 interface PassportRecord {
@@ -137,7 +122,7 @@ export default function PassportsPage() {
       await publicClient.waitForTransactionReceipt({ hash });
       setNotice({
         kind: "good",
-        text: `ERC-8004 Passport minted for @${handle.trim().toLowerCase()} → ${targetWallet}`,
+        text: `ERC-8004 Passport minted for @${handle.trim().toLowerCase()} bound to ${targetWallet}.`,
         hash,
       });
       await loadMyPassport();
@@ -161,7 +146,7 @@ export default function PassportsPage() {
           risk: hasLocalFlag ? "CRITICAL_SPOOF" : "SAFE",
           detail: hasLocalFlag
             ? liveInspectorSpoof.homoglyphFlags.join(" | ") || `Similar to @${liveInspectorSpoof.similarHandle}`
-            : "Offline ASCII syntax clean (configure registry to verify on-chain wallet ownership).",
+            : "ASCII check passed (configure Registry to verify wallet ownership on-chain).",
           json: {
             mode: "offline-spoof-scanner",
             riskLevel: hasLocalFlag ? "CRITICAL_SPOOF" : "SYNTAX_OK",
@@ -223,94 +208,64 @@ export default function PassportsPage() {
       <main className="shell">
         <div className="page-head">
           <div>
-            <p className="eyebrow">
-              <Fingerprint size={14} /> ERC-8004 Trustless Agents · Confirmation of Payee
-            </p>
-            <h1>Agent Passports &amp; Payee Guard</h1>
+            <h1>ERC-8004 Passports &amp; Confirmation of Payee</h1>
             <p className="lede">
-              Mint a canonical ERC-8004 Identity NFT for humans, autonomous agents, or verifiers, and inspect any
-              claimed handle in real time against Unicode homoglyph &amp; typosquatting attacks.
+              Mint a canonical ASCII handle bound to a payout wallet for human builders, AI agents, or verifiers, and
+              verify payees against Unicode homoglyph or typosquatting attacks.
             </p>
           </div>
           {myPassport && (
-            <div className="pill">
-              <span className="dot" />
-              Passport #{myPassport.tokenId.toString()}: <strong>@{myPassport.handle}</strong> (
-              {myPassport.reputationBps / 100}% rep)
-            </div>
+            <span className="status-pill good num">
+              Passport #{myPassport.tokenId.toString()}: @{myPassport.handle} ({myPassport.reputationBps / 100}% rep)
+            </span>
           )}
         </div>
 
-        <AnimatePresence>
-          {notice && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className={`notice ${notice.kind}`}
-            >
-              <div className="row-between">
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  {notice.kind === "good" ? <CheckCircle2 size={16} /> : <ShieldAlert size={16} />}
-                  {notice.text}
-                </strong>
-                {notice.hash && net.hasExplorer && (
-                  <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
-                    Explorer <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {notice && (
+          <div className={`notice ${notice.kind}`}>
+            <div className="row-between">
+              <strong>{notice.text}</strong>
+              {notice.hash && net.hasExplorer && (
+                <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
+                  Receipt <ExternalLink size={12} />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="split-pane">
           <form onSubmit={handleRegister} className="card stack">
             <div>
               <h2>Mint ERC-8004 Passport</h2>
-              <p className="sub">Bind an ASCII handle permanently to a payout wallet and role.</p>
+              <p className="sub">Bind an ASCII handle on-chain to a payout address and role.</p>
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              <span className="field-label">Entity Role</span>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
-                {ENTITY_OPTIONS.map((opt) => {
-                  const Icon = opt.icon;
-                  const active = entityType === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setEntityType(opt.value)}
-                      className="subcard"
-                      style={{
-                        textAlign: "left",
-                        cursor: "pointer",
-                        padding: "11px 12px",
-                        borderColor: active ? "var(--cyan)" : undefined,
-                        background: active ? "rgba(96, 242, 255, 0.08)" : undefined,
-                      }}
-                    >
-                      <Icon size={15} color={active ? "var(--cyan)" : "var(--text-muted)"} />
-                      <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600, color: "var(--text)" }}>
-                        {opt.label}
-                      </div>
-                    </button>
-                  );
-                })}
+            <div className="field-label">
+              <span>Entity role</span>
+              <div className="seg" role="radiogroup" aria-label="Entity role">
+                {ENTITY_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={entityType === opt.value}
+                    onClick={() => setEntityType(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
 
             <label className="field-label">
-              Handle (ASCII lowercase a-z, 0-9, _, -)
+              Handle (ASCII a-z, 0-9, _, -)
               <input className="field" value={handle} onChange={(e) => setHandle(e.target.value)} required />
             </label>
 
             {liveMintSpoof.homoglyphFlags.length > 0 && (
               <div className="notice bad">
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <AlertTriangle size={14} /> Non-ASCII or Unsafe Handle Detected
-                </strong>
+                <strong>Unsafe or non-ASCII handle rejected</strong>
                 <span className="fine" style={{ color: "#fecaca" }}>
                   {liveMintSpoof.homoglyphFlags.join(" | ")}
                 </span>
@@ -318,7 +273,7 @@ export default function PassportsPage() {
             )}
 
             <label className="field-label">
-              Bound Payout Wallet (defaults to connected wallet)
+              Bound payout wallet (defaults to connected address)
               <input
                 className="field"
                 placeholder={userAddress ?? "0x..."}
@@ -328,72 +283,43 @@ export default function PassportsPage() {
             </label>
 
             <label className="field-label">
-              Agent Card URI (A2A / MCP JSON)
+              Agent Card URI
               <input className="field" value={agentCardURI} onChange={(e) => setAgentCardURI(e.target.value)} />
             </label>
 
-            <motion.button
-              type="submit"
-              className="btn"
-              whileTap={{ scale: 0.97 }}
-              disabled={!isConnected || !registry || busy || liveMintSpoof.homoglyphFlags.length > 0}
-            >
-              {busy ? <Loader2 size={15} className="spin" /> : <Fingerprint size={15} />}
-              {busy ? "Minting Passport..." : "Mint ERC-8004 Identity NFT"}
-            </motion.button>
+            <div>
+              <button
+                type="submit"
+                className="btn"
+                disabled={!isConnected || !registry || busy || liveMintSpoof.homoglyphFlags.length > 0}
+              >
+                {busy && <Loader2 size={14} className="spin" />}
+                {busy ? "Minting Passport" : isConnected ? "Mint ERC-8004 Identity" : "Connect wallet to mint"}
+              </button>
+            </div>
           </form>
 
           <form onSubmit={runCopVerification} className="card stack">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div className="row-between">
               <div>
-                <h2>
-                  <UserCheck size={17} color="var(--cyan)" /> Confirmation of Payee Risk Gauge
-                </h2>
-                <p className="sub">Live homoglyph scanner + on-chain ERC8004Registry verification.</p>
+                <h2>Payee Risk Inspector</h2>
+                <p className="sub">Live homoglyph screening paired with ERC8004Registry verification.</p>
               </div>
               <span className={`status-pill ${liveSpoofDetected ? "bad" : "good"}`}>
-                {liveSpoofDetected ? "SPOOF ALERT" : "ASCII CLEAN"}
+                {liveSpoofDetected ? "Spoof flagged" : "ASCII clean"}
               </span>
             </div>
 
-            {/* Live Risk Meter */}
-            <div
-              className="subcard stack"
-              style={{
-                gap: 8,
-                borderColor: liveSpoofDetected ? "var(--bad-line)" : "var(--good-line)",
-                background: liveSpoofDetected ? "var(--bad-bg)" : "var(--good-bg)",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 }}>
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  {liveSpoofDetected ? (
-                    <ShieldAlert size={15} color="var(--bad)" />
-                  ) : (
-                    <ShieldCheck size={15} color="var(--good)" />
-                  )}
-                  {liveSpoofDetected ? "Payee Spoofing Pattern Flagged" : "No Unicode / Typosquat Collision"}
-                </strong>
-                <span className="mono" style={{ fontSize: 11.5 }}>
-                  {liveSpoofDetected ? "RISK: HIGH" : "RISK: LOW"}
-                </span>
-              </div>
-              <div className="progress">
-                <span
-                  style={{
-                    width: liveSpoofDetected ? "94%" : "18%",
-                    background: liveSpoofDetected
-                      ? "linear-gradient(90deg, #f59e0b, #ef4444)"
-                      : "linear-gradient(90deg, #10b981, #60f2ff)",
-                  }}
-                />
-              </div>
-              <div className="fine" style={{ color: "var(--text-2)" }}>
+            <div className={`notice ${liveSpoofDetected ? "bad" : "good"}`}>
+              <strong>
+                {liveSpoofDetected ? "Payee spoofing pattern detected" : "No homoglyph or typosquat collision"}
+              </strong>
+              <span className="fine" style={{ color: "var(--text-2)" }}>
                 {liveSpoofDetected
                   ? liveInspectorSpoof.homoglyphFlags.join(" | ") ||
-                    `Close match to protected handle @${liveInspectorSpoof.similarHandle}`
-                  : `Handle "${checkHandle}" is pure safe ASCII and distinct from watchlist entries.`}
-              </div>
+                    `Close match to registered handle @${liveInspectorSpoof.similarHandle}`
+                  : `Handle "${checkHandle}" uses clean ASCII and is distinct from watchlist handles.`}
+              </span>
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -410,12 +336,12 @@ export default function PassportsPage() {
             </div>
 
             <label className="field-label">
-              Claimed Handle to Inspect
+              Claimed handle
               <input className="field" value={checkHandle} onChange={(e) => setCheckHandle(e.target.value)} />
             </label>
 
             <label className="field-label">
-              Target Wallet Address (on-chain ownership lookup)
+              Target wallet address
               <input
                 className="field"
                 placeholder={userAddress ?? "0x..."}
@@ -425,22 +351,21 @@ export default function PassportsPage() {
             </label>
 
             <label className="field-label">
-              Known Handles Watchlist (Typosquatting Guard)
+              Watchlist handles
               <input className="field" value={knownHandles} onChange={(e) => setKnownHandles(e.target.value)} />
             </label>
 
-            <motion.button
-              type="submit"
-              className="btn secondary"
-              whileTap={{ scale: 0.97 }}
-              disabled={copBusy}
-            >
-              {copBusy ? <Loader2 size={14} className="spin" /> : <Search size={14} />}
-              Verify Payee On-Chain + Heuristic Scan
-            </motion.button>
+            <div>
+              <button type="submit" className="btn secondary" disabled={copBusy}>
+                {copBusy && <Loader2 size={14} className="spin" />}
+                Verify payee on-chain
+              </button>
+            </div>
 
             {copResult && (
-              <div className={`notice ${copResult.risk === "SAFE" ? "good" : copResult.risk === "CRITICAL_SPOOF" ? "bad" : "warn"}`}>
+              <div
+                className={`notice ${copResult.risk === "SAFE" ? "good" : copResult.risk === "CRITICAL_SPOOF" ? "bad" : "warn"}`}
+              >
                 <div className="row-between">
                   <strong>{copResult.detail}</strong>
                   <button

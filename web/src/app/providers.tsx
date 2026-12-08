@@ -8,7 +8,11 @@ import { WagmiProvider } from "wagmi";
 import { NetworkProvider, useNetwork } from "@/lib/network";
 import { wagmiConfig } from "@/lib/wagmi";
 
-const theme = darkTheme({ accentColor: "#0257FF", borderRadius: "medium" });
+const theme = darkTheme({
+  accentColor: "#e5a93c",
+  accentColorForeground: "#120e04",
+  borderRadius: "medium",
+});
 
 function RainbowKit({ children }: { children: ReactNode }) {
   const { net } = useNetwork();

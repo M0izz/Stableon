@@ -1,22 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  Activity,
-  ArrowRightLeft,
-  CheckCircle2,
-  Coins,
-  ExternalLink,
-  Flame,
-  Loader2,
-  RefreshCw,
-  Send,
-  ShieldAlert,
-  Sparkles,
-  Ticket,
-  Wallet,
-} from "lucide-react";
+import { ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { erc20Abi, proofCrowdVaultAbi, proofPassNftAbi, txUrl } from "@aevum-kit/aevum";
 import { formatUnits, keccak256, parseUnits, stringToHex, type Address, type Hex } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
@@ -63,7 +48,7 @@ export default function PortfolioPage() {
   const [notice, setNotice] = useState<{ kind: "good" | "bad"; text: string; hash?: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [nowSec, setNowSec] = useState(() => Date.now() / 1000);
 
   useEffect(() => {
     if (streams.length === 0) return;
@@ -89,17 +74,17 @@ export default function PortfolioPage() {
       ]);
       setTransferredRoyalties(transRoy);
 
-      const ownedPasses: PassItem[] = [];
-      for (let i = 1; i < Number(nextPassId); i++) {
-        const pid = BigInt(i);
-        try {
-          const owner = await publicClient.readContract({
-            address: passNft,
-            abi: proofPassNftAbi,
-            functionName: "ownerOf",
-            args: [pid],
-          });
-          if (owner.toLowerCase() === userAddress.toLowerCase()) {
+      const passIds = Array.from({ length: Math.max(0, Number(nextPassId) - 1) }, (_, i) => BigInt(i + 1));
+      const maybePasses = await Promise.all(
+        passIds.map(async (pid): Promise<PassItem | null> => {
+          try {
+            const owner = await publicClient.readContract({
+              address: passNft,
+              abi: proofPassNftAbi,
+              functionName: "ownerOf",
+              args: [pid],
+            });
+            if (owner.toLowerCase() !== userAddress.toLowerCase()) return null;
             const [pos, pending] = await Promise.all([
               publicClient.readContract({
                 address: vault,
@@ -120,38 +105,38 @@ export default function PortfolioPage() {
               functionName: "isRageQuitEligible",
               args: [pos.campaignId],
             });
-            ownedPasses.push({
+            return {
               passId: pid,
               campaignId: pos.campaignId,
               amount: pos.amount,
               pendingRoyalties: pending,
               rageQuitEligible: rq,
               refunded: pos.refunded,
-            });
+            };
+          } catch {
+            return null;
           }
-        } catch {
-          // burned pass
-        }
-      }
-      setPasses(ownedPasses);
+        }),
+      );
+      setPasses(maybePasses.filter((p): p is PassItem => p !== null));
 
-      const myStreams: StreamItem[] = [];
-      for (let i = 1; i < Number(nextStreamId); i++) {
-        const sid = BigInt(i);
-        const s = await publicClient.readContract({
-          address: vault,
-          abi: proofCrowdVaultAbi,
-          functionName: "getStream",
-          args: [sid],
-        });
-        if (s.recipient.toLowerCase() === userAddress.toLowerCase()) {
+      const streamIds = Array.from({ length: Math.max(0, Number(nextStreamId) - 1) }, (_, i) => BigInt(i + 1));
+      const maybeStreams = await Promise.all(
+        streamIds.map(async (sid): Promise<StreamItem | null> => {
+          const s = await publicClient.readContract({
+            address: vault,
+            abi: proofCrowdVaultAbi,
+            functionName: "getStream",
+            args: [sid],
+          });
+          if (s.recipient.toLowerCase() !== userAddress.toLowerCase()) return null;
           const vested = await publicClient.readContract({
             address: vault,
             abi: proofCrowdVaultAbi,
             functionName: "vestedClaimable",
             args: [sid],
           });
-          myStreams.push({
+          return {
             streamId: sid,
             campaignId: s.campaignId,
             milestoneIndex: s.milestoneIndex,
@@ -160,10 +145,10 @@ export default function PortfolioPage() {
             vestedClaimable: vested,
             startTime: s.startTime,
             duration: s.duration,
-          });
-        }
-      }
-      setStreams(myStreams);
+          };
+        }),
+      );
+      setStreams(maybeStreams.filter((s): s is StreamItem => s !== null));
     } catch (err) {
       console.error(err);
     } finally {
@@ -196,7 +181,7 @@ export default function PortfolioPage() {
     if (!vault || !tokenAddress || !publicClient || !userAddress) return;
     await runTx(
       "service",
-      `Paid ${serviceAmount} ${symbol} to Campaign #${serviceCampaignId} (royalties routed to ProofPass holders!)`,
+      `Paid ${serviceAmount} ${symbol} to Campaign #${serviceCampaignId}. Royalties routed to ProofPass holders.`,
       async () => {
         const amount = parseUnits(serviceAmount, decimals);
         const allowance = await publicClient.readContract({
@@ -238,102 +223,82 @@ export default function PortfolioPage() {
       <main className="shell">
         <div className="page-head">
           <div>
-            <p className="eyebrow">
-              <Activity size={14} /> Digital Ownership · Sablier-Style Vesting
-            </p>
             <h1>Portfolio &amp; Streaming Payroll</h1>
             <p className="lede">
-              Claim backer royalties from ProofPassNFT positions, watch linear per-second milestone payroll streams
-              unlock live, execute Rage-Quit escrow refunds, or simulate customer service revenue.
+              Claim revenue royalties from ProofPassNFT positions, monitor linear per-second payroll streams, simulate
+              service payments, or execute Rage-Quit escrow refunds.
             </p>
           </div>
           {isConnected && configured && (
-            <motion.button
-              type="button"
-              className="btn secondary"
-              whileTap={{ scale: 0.96 }}
-              disabled={loading}
-              onClick={() => void loadPortfolio()}
-            >
+            <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadPortfolio()}>
               <RefreshCw size={14} className={loading ? "spin" : ""} />
-              {loading ? "Syncing..." : "Sync On-Chain"}
-            </motion.button>
+              {loading ? "Syncing" : "Refresh"}
+            </button>
           )}
         </div>
 
-        <section className="kpi-grid">
-          <div className="kpi-box">
+        <section className="kpi-strip" aria-label="Portfolio summary">
+          <div className="kpi-cell">
             <div className="kpi-label">Owned ProofPass NFTs</div>
-            <div className="kpi-value num">{passes.length}</div>
-            <div className="kpi-sub">Active revenue-share stakes</div>
+            <div className="kpi-value">{passes.length}</div>
+            <div className="kpi-sub">Revenue-share positions</div>
           </div>
-          <div className="kpi-box">
-            <div className="kpi-label">Claimable Royalties</div>
-            <div className="kpi-value num" style={{ color: "var(--good)" }}>
+          <div className="kpi-cell">
+            <div className="kpi-label">Claimable royalties</div>
+            <div className="kpi-value" style={{ color: "var(--good)" }}>
               {Number(formatUnits(totalPendingRoyalties, decimals)).toLocaleString(undefined, {
                 maximumFractionDigits: 4,
               })}{" "}
               <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{symbol}</span>
             </div>
-            <div className="kpi-sub">Direct + transferred pass payouts</div>
+            <div className="kpi-sub">Active + transferred passes</div>
           </div>
-          <div className="kpi-box">
-            <div className="kpi-label">Payroll Streams</div>
-            <div className="kpi-value num" style={{ color: "var(--cyan)" }}>
+          <div className="kpi-cell">
+            <div className="kpi-label">Payroll streams</div>
+            <div className="kpi-value" style={{ color: "var(--accent)" }}>
               {streams.length}
             </div>
             <div className="kpi-sub">Linear vesting tranches</div>
           </div>
-          <div className="kpi-box">
-            <div className="kpi-label">Wallet Status</div>
-            <div className="kpi-value" style={{ fontSize: 17, paddingTop: 4 }}>
+          <div className="kpi-cell">
+            <div className="kpi-label">Wallet status</div>
+            <div className="kpi-value" style={{ fontSize: 18, paddingTop: 4 }}>
               <span className={`status-pill ${isConnected ? "good" : "warn"}`}>
-                <Wallet size={12} /> {isConnected ? "Connected" : "Connect Wallet"}
+                {isConnected ? "Connected" : "Connect wallet"}
               </span>
             </div>
             <div className="kpi-sub">{net.label}</div>
           </div>
         </section>
 
-        <AnimatePresence>
-          {notice && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className={`notice ${notice.kind}`}
-            >
-              <div className="row-between">
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  {notice.kind === "good" ? <CheckCircle2 size={16} /> : <ShieldAlert size={16} />}
-                  {notice.text}
-                </strong>
-                {notice.hash && net.hasExplorer && (
-                  <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
-                    Explorer <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {notice && (
+          <div className={`notice ${notice.kind}`}>
+            <div className="row-between">
+              <strong>{notice.text}</strong>
+              {notice.hash && net.hasExplorer && (
+                <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
+                  Receipt <ExternalLink size={12} />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
         {transferredRoyalties > 0n && vault && (
           <div className="notice good">
             <div className="row-between">
               <span>
-                You have{" "}
+                Snapshotted royalties available from transferred ProofPass NFTs:{" "}
                 <strong className="num">
                   {formatUnits(transferredRoyalties, decimals)} {symbol}
-                </strong>{" "}
-                in snapshotted royalties from a ProofPass NFT you previously sold or transferred!
+                </strong>
               </span>
               <button
                 type="button"
                 className="btn small"
                 disabled={busy === "withdraw-transferred"}
                 onClick={() =>
-                  void runTx("withdraw-transferred", "Withdrew transferred ProofPass royalties!", () =>
+                  void runTx("withdraw-transferred", "Withdrew transferred ProofPass royalties.", () =>
                     writeContractAsync({
                       address: vault,
                       abi: proofCrowdVaultAbi,
@@ -343,215 +308,147 @@ export default function PortfolioPage() {
                   )
                 }
               >
-                {busy === "withdraw-transferred" ? <Loader2 size={13} className="spin" /> : <Coins size={13} />}
-                Withdraw Snapshotted Royalties
+                {busy === "withdraw-transferred" && <Loader2 size={13} className="spin" />}
+                Withdraw royalties
               </button>
             </div>
           </div>
         )}
 
         <div className="split-pane">
-          <div className="stack">
-            <section className="card stack">
-              <div>
-                <h2>
-                  <Ticket size={17} color="var(--cyan)" /> Your ProofPass NFTs
-                </h2>
-                <p className="sub">Claim accrued service royalties, transfer NFT stakes, or trigger Rage-Quit refunds.</p>
-              </div>
+          <section className="card stack">
+            <div>
+              <h2>ProofPass NFTs</h2>
+              <p className="sub">Claim accrued royalties, transfer passes safely, or execute Rage-Quit refunds.</p>
+            </div>
 
-              {!isConnected ? (
-                <div className="subcard empty">
-                  <Wallet size={24} style={{ opacity: 0.5, marginBottom: 8 }} />
-                  <div>Connect your wallet to inspect owned ProofPassNFT positions.</div>
-                </div>
-              ) : passes.length === 0 ? (
-                <div className="subcard empty">
-                  <Ticket size={24} style={{ opacity: 0.5, marginBottom: 8 }} />
-                  <div>No ProofPassNFTs held by this wallet yet. Back a campaign to mint one.</div>
-                </div>
-              ) : (
-                <div className="stack" style={{ gap: 12 }}>
-                  {passes.map((p) => (
-                    <div key={p.passId.toString()} className="subcard stack" style={{ gap: 10 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                        <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <Ticket size={14} color="var(--cyan)" /> ProofPass #{p.passId.toString()} · Campaign #
-                          {p.campaignId.toString()}
+            {!isConnected ? (
+              <div className="section-rule empty">Connect your wallet to load owned ProofPassNFT positions.</div>
+            ) : passes.length === 0 ? (
+              <div className="section-rule empty">No ProofPassNFTs held by this wallet.</div>
+            ) : (
+              <div className="section-rule ruled-list">
+                {passes.map((p) => (
+                  <div key={p.passId.toString()} className="ruled-row stack">
+                    <div className="row-between">
+                      <strong>
+                        ProofPass #{p.passId.toString()} (Campaign #{p.campaignId.toString()})
+                      </strong>
+                      {p.refunded ? (
+                        <span className="status-pill warn">Rage-Quit refunded</span>
+                      ) : p.rageQuitEligible ? (
+                        <span className="status-pill warn">Rage-Quit eligible</span>
+                      ) : (
+                        <span className="status-pill good">Active</span>
+                      )}
+                    </div>
+
+                    <div className="row-between fine num">
+                      <span>
+                        Stake: <strong style={{ color: "var(--text)" }}>{formatUnits(p.amount, decimals)} {symbol}</strong>
+                      </span>
+                      <span>
+                        Pending royalties:{" "}
+                        <strong style={{ color: "var(--good)" }}>
+                          {formatUnits(p.pendingRoyalties, decimals)} {symbol}
                         </strong>
-                        {p.refunded ? (
-                          <span className="status-pill warn">Rage-Quit Refunded</span>
-                        ) : p.rageQuitEligible ? (
-                          <span className="status-pill warn">Rage-Quit Eligible</span>
-                        ) : (
-                          <span className="status-pill good">Active Position</span>
-                        )}
-                      </div>
+                      </span>
+                    </div>
 
-                      <div className="kpi-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                        <div>
-                          <div className="kpi-label">Escrowed Stake</div>
-                          <div className="num" style={{ fontWeight: 700, fontSize: 17, marginTop: 2 }}>
-                            {formatUnits(p.amount, decimals)} {symbol}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="kpi-label">Pending Royalties</div>
-                          <div className="num" style={{ fontWeight: 700, fontSize: 17, marginTop: 2, color: "var(--good)" }}>
-                            {formatUnits(p.pendingRoyalties, decimals)} {symbol}
-                          </div>
-                        </div>
-                      </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="btn small"
+                        disabled={!vault || p.pendingRoyalties === 0n || busy === `claim-${p.passId}`}
+                        onClick={() =>
+                          vault &&
+                          void runTx(`claim-${p.passId}`, `Claimed royalties for ProofPass #${p.passId}.`, () =>
+                            writeContractAsync({
+                              address: vault,
+                              abi: proofCrowdVaultAbi,
+                              functionName: "claimRoyalties",
+                              args: [p.passId],
+                              type: "legacy",
+                            }),
+                          )
+                        }
+                      >
+                        {busy === `claim-${p.passId}` && <Loader2 size={13} className="spin" />}
+                        Claim royalties
+                      </button>
 
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {p.rageQuitEligible && !p.refunded && vault && (
                         <button
                           type="button"
-                          className="btn small"
-                          disabled={!vault || p.pendingRoyalties === 0n || busy === `claim-${p.passId}`}
+                          className="btn danger small"
+                          disabled={busy === `rq-${p.passId}`}
                           onClick={() =>
-                            vault &&
-                            void runTx(`claim-${p.passId}`, `Claimed royalties for ProofPass #${p.passId}`, () =>
+                            void runTx(`rq-${p.passId}`, `Rage-Quit refund executed for Pass #${p.passId}.`, () =>
                               writeContractAsync({
                                 address: vault,
                                 abi: proofCrowdVaultAbi,
-                                functionName: "claimRoyalties",
+                                functionName: "rageQuit",
                                 args: [p.passId],
                                 type: "legacy",
                               }),
                             )
                           }
                         >
-                          {busy === `claim-${p.passId}` ? <Loader2 size={13} className="spin" /> : <Coins size={13} />}
-                          Claim Royalties
+                          {busy === `rq-${p.passId}` && <Loader2 size={13} className="spin" />}
+                          Execute Rage-Quit
                         </button>
-
-                        {p.rageQuitEligible && !p.refunded && vault && (
-                          <button
-                            type="button"
-                            className="btn danger small"
-                            disabled={busy === `rq-${p.passId}`}
-                            onClick={() =>
-                              void runTx(`rq-${p.passId}`, `Rage-Quit refund completed for Pass #${p.passId}!`, () =>
-                                writeContractAsync({
-                                  address: vault,
-                                  abi: proofCrowdVaultAbi,
-                                  functionName: "rageQuit",
-                                  args: [p.passId],
-                                  type: "legacy",
-                                }),
-                              )
-                            }
-                          >
-                            {busy === `rq-${p.passId}` ? <Loader2 size={13} className="spin" /> : <Flame size={13} />}
-                            Execute Rage-Quit Refund
-                          </button>
-                        )}
-                      </div>
-
-                      {!p.refunded && passNft && userAddress && (
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          <input
-                            className="field"
-                            style={{ flex: "1 1 200px" }}
-                            placeholder="Recipient 0x... (safely transfers NFT)"
-                            value={transferTo[p.passId.toString()] ?? ""}
-                            onChange={(e) =>
-                              setTransferTo((prev) => ({ ...prev, [p.passId.toString()]: e.target.value }))
-                            }
-                          />
-                          <button
-                            type="button"
-                            className="btn secondary small"
-                            disabled={!transferTo[p.passId.toString()] || busy === `xfer-${p.passId}`}
-                            onClick={() =>
-                              void runTx(`xfer-${p.passId}`, `Transferred ProofPass #${p.passId}`, () =>
-                                writeContractAsync({
-                                  address: passNft,
-                                  abi: proofPassNftAbi,
-                                  functionName: "transferFrom",
-                                  args: [userAddress, transferTo[p.passId.toString()] as Address, p.passId],
-                                  type: "legacy",
-                                }),
-                              )
-                            }
-                          >
-                            <ArrowRightLeft size={13} /> Transfer Pass
-                          </button>
-                        </div>
                       )}
                     </div>
-                  ))}
-                </div>
-              )}
-            </section>
 
-            <section className="card stack">
-              <div>
-                <h2>
-                  <Send size={17} color="var(--cyan)" /> Customer Service Payment Simulator
-                </h2>
-                <p className="sub">
-                  Pay a campaign for API/SaaS usage via <code>payForService</code>. Collector royalties route
-                  automatically to ProofPassNFT holders.
-                </p>
+                    {!p.refunded && passNft && userAddress && (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <input
+                          className="field"
+                          style={{ flex: "1 1 200px" }}
+                          placeholder="Recipient 0x... (safely transfers NFT)"
+                          value={transferTo[p.passId.toString()] ?? ""}
+                          onChange={(e) =>
+                            setTransferTo((prev) => ({ ...prev, [p.passId.toString()]: e.target.value }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btn secondary small"
+                          disabled={!transferTo[p.passId.toString()] || busy === `xfer-${p.passId}`}
+                          onClick={() =>
+                            void runTx(`xfer-${p.passId}`, `Transferred ProofPass #${p.passId}.`, () =>
+                              writeContractAsync({
+                                address: passNft,
+                                abi: proofPassNftAbi,
+                                functionName: "transferFrom",
+                                args: [userAddress, transferTo[p.passId.toString()] as Address, p.passId],
+                                type: "legacy",
+                              }),
+                            )
+                          }
+                        >
+                          Transfer NFT
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-              <form onSubmit={handlePayForService} style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end" }}>
-                <label className="field-label" style={{ width: 120 }}>
-                  Campaign ID
-                  <input
-                    className="field"
-                    type="number"
-                    min="1"
-                    value={serviceCampaignId}
-                    onChange={(e) => setServiceCampaignId(e.target.value)}
-                  />
-                </label>
-                <label className="field-label" style={{ width: 160 }}>
-                  Payment ({symbol})
-                  <input
-                    className="field"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={serviceAmount}
-                    onChange={(e) => setServiceAmount(e.target.value)}
-                  />
-                </label>
-                <motion.button
-                  type="submit"
-                  className="btn"
-                  whileTap={{ scale: 0.97 }}
-                  disabled={!isConnected || !vault || busy === "service"}
-                >
-                  {busy === "service" ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />}
-                  {busy === "service" ? "Paying..." : "Pay for Service"}
-                </motion.button>
-              </form>
-            </section>
-          </div>
+            )}
+          </section>
 
           <section className="card stack">
             <div>
-              <h2>
-                <Activity size={17} color="var(--cyan)" /> Linear Streaming Payroll (Live Ticker)
-              </h2>
-              <p className="sub">
-                Unlocked contributor allocations stream continuously per second from ProofCrowdVault.
-              </p>
+              <h2>Streaming Payroll</h2>
+              <p className="sub">Linear per-second contributor payouts settled inside ProofCrowdVault.</p>
             </div>
 
             {!isConnected ? (
-              <div className="subcard empty">
-                <Activity size={24} style={{ opacity: 0.5, marginBottom: 8 }} />
-                <div>Connect your contributor wallet to view live payroll streams.</div>
-              </div>
+              <div className="section-rule empty">Connect a contributor wallet to inspect active streams.</div>
             ) : streams.length === 0 ? (
-              <div className="subcard empty">
-                <Activity size={24} style={{ opacity: 0.5, marginBottom: 8 }} />
-                <div>No contributor payroll streams belong to this wallet yet.</div>
-              </div>
+              <div className="section-rule empty">No payroll streams assigned to this wallet yet.</div>
             ) : (
-              <div className="stack" style={{ gap: 12 }}>
+              <div className="section-rule ruled-list">
                 {streams.map((s) => {
                   const totalNum = Number(formatUnits(s.totalAmount, decimals));
                   const claimedNum = Number(formatUnits(s.claimedAmount, decimals));
@@ -568,20 +465,20 @@ export default function PortfolioPage() {
                   const remainingSec = Math.max(0, Math.ceil(start + dur - nowSec));
 
                   return (
-                    <div key={s.streamId.toString()} className="subcard stack" style={{ gap: 10 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div key={s.streamId.toString()} className="ruled-row stack">
+                      <div className="row-between">
                         <strong>
-                          Stream #{s.streamId.toString()} · Campaign #{s.campaignId.toString()} (M
+                          Stream #{s.streamId.toString()} (Campaign #{s.campaignId.toString()}, M
                           {(s.milestoneIndex + 1n).toString()})
                         </strong>
                         <span className={`status-pill ${remainingSec === 0 ? "good" : "info"}`}>
-                          {remainingSec === 0 ? "Fully Vested" : `${remainingSec}s remaining`}
+                          {remainingSec === 0 ? "Fully vested" : `${remainingSec}s left`}
                         </span>
                       </div>
 
                       <div>
-                        <div className="kpi-label">Live Vested Claimable</div>
-                        <div className="total num" style={{ color: "var(--cyan)", marginTop: 4 }}>
+                        <div className="fine">Vested claimable</div>
+                        <div className="total num" style={{ color: "var(--accent)", marginTop: 2 }}>
                           {liveClaimable.toFixed(6)} <small>{symbol}</small>
                         </div>
                       </div>
@@ -590,7 +487,7 @@ export default function PortfolioPage() {
                         <span style={{ width: `${pct}%` }} />
                       </div>
 
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }} className="fine num">
+                      <div className="row-between fine num">
                         <span>
                           Vested {pct}% ({liveVestedTotal.toFixed(4)} / {totalNum.toFixed(4)} {symbol})
                         </span>
@@ -599,31 +496,28 @@ export default function PortfolioPage() {
                         </span>
                       </div>
 
-                      <motion.button
-                        type="button"
-                        className="btn small"
-                        whileTap={{ scale: 0.97 }}
-                        disabled={!vault || liveClaimable <= 0 || busy === `stream-${s.streamId}`}
-                        onClick={() =>
-                          vault &&
-                          void runTx(`stream-${s.streamId}`, `Claimed payroll stream #${s.streamId}`, () =>
-                            writeContractAsync({
-                              address: vault,
-                              abi: proofCrowdVaultAbi,
-                              functionName: "claimPayroll",
-                              args: [s.streamId],
-                              type: "legacy",
-                            }),
-                          )
-                        }
-                      >
-                        {busy === `stream-${s.streamId}` ? (
-                          <Loader2 size={13} className="spin" />
-                        ) : (
-                          <Coins size={13} />
-                        )}
-                        Claim Vested Payroll
-                      </motion.button>
+                      <div>
+                        <button
+                          type="button"
+                          className="btn small"
+                          disabled={!vault || liveClaimable <= 0 || busy === `stream-${s.streamId}`}
+                          onClick={() =>
+                            vault &&
+                            void runTx(`stream-${s.streamId}`, `Claimed payroll stream #${s.streamId}.`, () =>
+                              writeContractAsync({
+                                address: vault,
+                                abi: proofCrowdVaultAbi,
+                                functionName: "claimPayroll",
+                                args: [s.streamId],
+                                type: "legacy",
+                              }),
+                            )
+                          }
+                        >
+                          {busy === `stream-${s.streamId}` && <Loader2 size={13} className="spin" />}
+                          Claim payroll
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -631,6 +525,43 @@ export default function PortfolioPage() {
             )}
           </section>
         </div>
+
+        <section className="card row-between" style={{ gap: 20 }}>
+          <div>
+            <h2>Service Revenue Simulator</h2>
+            <p className="sub">
+              Pay a campaign via <code>payForService</code>. Collector royalties accrue automatically to ProofPass
+              holders.
+            </p>
+          </div>
+          <form onSubmit={handlePayForService} style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end" }}>
+            <label className="field-label" style={{ width: 120 }}>
+              Campaign ID
+              <input
+                className="field"
+                type="number"
+                min="1"
+                value={serviceCampaignId}
+                onChange={(e) => setServiceCampaignId(e.target.value)}
+              />
+            </label>
+            <label className="field-label" style={{ width: 150 }}>
+              Amount ({symbol})
+              <input
+                className="field"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={serviceAmount}
+                onChange={(e) => setServiceAmount(e.target.value)}
+              />
+            </label>
+            <button type="submit" className="btn" disabled={!isConnected || !vault || busy === "service"}>
+              {busy === "service" && <Loader2 size={14} className="spin" />}
+              {busy === "service" ? "Sending" : isConnected ? "Pay for service" : "Connect wallet to pay"}
+            </button>
+          </form>
+        </section>
       </main>
     </>
   );

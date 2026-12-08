@@ -2,26 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Coins,
-  ExternalLink,
-  Flame,
-  KeyRound,
-  Layers,
-  Loader2,
-  Lock,
-  RefreshCw,
-  Rocket,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  UserCheck,
-  Wallet,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import {
   authorizationWindow,
   erc20Abi,
@@ -79,59 +60,47 @@ interface CampaignView {
 const STATUS_META: Record<number, { label: string; tone: "info" | "warn" | "good" | "bad" }> = {
   0: { label: "Pending", tone: "info" },
   1: { label: "Submitted", tone: "warn" },
-  2: { label: "Challenge Window", tone: "warn" },
+  2: { label: "Challenge window", tone: "warn" },
   3: { label: "Finalized", tone: "good" },
   4: { label: "Frozen", tone: "bad" },
 };
 
 const FLOW_STAGES = [
   {
-    id: "cop",
-    step: "01",
-    title: "ERC-8004 Confirmation of Payee",
-    badge: "Anti-Spoof Identity",
-    icon: UserCheck,
+    id: "Identity",
+    title: "Confirmation of Payee before splits lock",
     summary:
-      "Every contributor wallet and @handle is verified on-chain via ERC8004Registry before a single milestone split can be locked.",
-    guarantee: "Rejects Cyrillic homoglyphs, invisible Unicode tricks, and wallet-to-handle mismatches at deployment time.",
+      "Every contributor wallet and @handle is verified on ERC8004Registry before a campaign can commit splits, blocking Unicode lookalikes and wrong-wallet payouts.",
+    guarantee: "Rejects Cyrillic homoglyphs and mismatched handles on-chain.",
     href: "/passports",
-    cta: "Open Passport Studio",
+    cta: "Manage Passports",
   },
   {
-    id: "escrow",
-    step: "02",
-    title: "Gasless EIP-3009 Vault Backing",
-    badge: "ProofPassNFT",
-    icon: Zap,
+    id: "Escrow",
+    title: "Gasless EIP-3009 or standard backing",
     summary:
-      "Backers sign a single ReceiveWithAuthorization EIP-712 message or fund directly on-chain to mint a ProofPassNFT royalty stake.",
-    guarantee: "Escrowed funds stay non-custodial inside ProofCrowdVault until milestone deliverables clear verification.",
+      "Backers sign a single EIP-712 ReceiveWithAuthorization or approve on-chain to mint a transferable ProofPassNFT representing escrow protection and revenue royalties.",
+    guarantee: "Funds stay locked inside ProofCrowdVault rather than a founder wallet.",
     href: "#campaigns",
-    cta: "Browse Campaigns",
+    cta: "View Campaigns",
   },
   {
-    id: "verify",
-    step: "03",
-    title: "Firewall + Post-Quantum Release",
-    badge: "H^n(seed) + INJ Guard",
-    icon: KeyRound,
+    id: "Release",
+    title: "Prompt firewall plus post-quantum preimage",
     summary:
-      "Deliverables pass deterministic prompt-injection firewall rules before on-chain commit, then require a matching PQ hash-chain preimage.",
-    guarantee: "Neutralizes jailbreak payloads in READMEs/PRs and remains unforgeable even against future ECDSA exposure.",
+      "Deliverables pass deterministic INJ-001 through INJ-006 scanning before commit, then unlock only when the verifier supplies the matching Keccak hash-chain preimage.",
+    guarantee: "Resists prompt overrides in PR notes and ECDSA key leakage.",
     href: "/arena",
-    cta: "Test in Red-Team Arena",
+    cta: "Open Security Arena",
   },
   {
-    id: "stream",
-    step: "04",
-    title: "Streaming Payroll & Rage-Quit",
-    badge: "Sablier-Style Vesting",
-    icon: Sparkles,
+    id: "Streams",
+    title: "Linear payroll vesting and Rage-Quit refunds",
     summary:
-      "Approved tranches split instantly or stream linearly per second, while collector payments route royalties back to ProofPass holders.",
-    guarantee: "If deadlines slip or the circuit breaker trips, backers reclaim their exact pro-rata remaining escrow.",
+      "Finalized tranches split immediately or vest linearly per second. If backers hit the 20% freeze quorum or deadlines expire, Rage-Quit refunds unspent tUSD8.",
+    guarantee: "Pro-rata customer service royalties flow back to ProofPass holders.",
     href: "/portfolio",
-    cta: "View Live Streams",
+    cta: "Open Portfolio",
   },
 ];
 
@@ -151,7 +120,7 @@ export default function CampaignsPage() {
   const [campaigns, setCampaigns] = useState<CampaignView[]>([]);
   const [userPassByCampaign, setUserPassByCampaign] = useState<Record<string, bigint>>({});
   const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState<"all" | "open" | "building">("all");
+  const [filter, setFilter] = useState<"all" | "open" | "settled">("all");
   const [activeStage, setActiveStage] = useState(0);
 
   const [fundAmount, setFundAmount] = useState<Record<string, string>>({});
@@ -305,7 +274,7 @@ export default function CampaignsPage() {
     } finally {
       setLoading(false);
     }
-  }, [publicClient, vault, userAddress, tokenAddress]);
+  }, [publicClient, vault, passNft, userAddress, tokenAddress]);
 
   useEffect(() => {
     void loadCampaigns();
@@ -372,7 +341,7 @@ export default function CampaignsPage() {
         await publicClient.waitForTransactionReceipt({ hash: data.hash as Hex });
         setTxNotice({
           kind: "good",
-          text: `Gaslessly funded ${amtStr} ${symbol} and minted ProofPassNFT!`,
+          text: `Gaslessly funded ${amtStr} ${symbol} and minted ProofPassNFT.`,
           hash: data.hash,
         });
       } else {
@@ -402,7 +371,7 @@ export default function CampaignsPage() {
         await publicClient.waitForTransactionReceipt({ hash: fundHash });
         setTxNotice({
           kind: "good",
-          text: `Funded ${amtStr} ${symbol} and minted ProofPassNFT!`,
+          text: `Funded ${amtStr} ${symbol} and minted ProofPassNFT.`,
           hash: fundHash,
         });
       }
@@ -420,7 +389,7 @@ export default function CampaignsPage() {
     setBusyKey(key);
     setTxNotice(null);
     try {
-      const proofURI = proofUriMap[`${c.id}-${mIdx}`] || "https://github.com/stableon/demo/commit/abc1234";
+      const proofURI = proofUriMap[`${c.id}-${mIdx}`] || "https://github.com/M0izz/Stableon/commit/6398c2f";
       const summary = summaryMap[`${c.id}-${mIdx}`] || "Milestone implementation complete with passing tests.";
 
       const vRes = await fetch("/api/agent/verify", {
@@ -452,7 +421,7 @@ export default function CampaignsPage() {
         type: "legacy",
       });
       await publicClient.waitForTransactionReceipt({ hash: txHash });
-      setTxNotice({ kind: "good", text: `Deliverable submitted for Milestone #${mIdx + 1}.`, hash: txHash });
+      setTxNotice({ kind: "good", text: `Deliverable submitted for Milestone ${mIdx + 1}.`, hash: txHash });
       await loadCampaigns();
     } catch (err) {
       setTxNotice({ kind: "bad", text: explain(err) });
@@ -482,7 +451,7 @@ export default function CampaignsPage() {
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       setTxNotice({
         kind: "good",
-        text: `Milestone #${mIdx + 1} attested with PQ preimage! Challenge window started.`,
+        text: `Milestone ${mIdx + 1} attested with PQ preimage. Challenge window active.`,
         hash: txHash,
       });
       await loadCampaigns();
@@ -509,7 +478,7 @@ export default function CampaignsPage() {
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       setTxNotice({
         kind: "good",
-        text: `Milestone #${mIdx + 1} finalized! Payroll streams & splits settled in ${symbol}.`,
+        text: `Milestone ${mIdx + 1} finalized and payroll distributed in ${symbol}.`,
         hash: txHash,
       });
       await loadCampaigns();
@@ -536,7 +505,7 @@ export default function CampaignsPage() {
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       setTxNotice({
         kind: "good",
-        text: `Freeze vote recorded with ProofPass #${passId.toString()} on Milestone #${mIdx + 1}.`,
+        text: `Freeze vote recorded with ProofPass #${passId.toString()} on Milestone ${mIdx + 1}.`,
         hash: txHash,
       });
       await loadCampaigns();
@@ -563,7 +532,7 @@ export default function CampaignsPage() {
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       setTxNotice({
         kind: "good",
-        text: `Campaign #${c.id.toString()} cancelled; remaining backers can Rage-Quit in Portfolio.`,
+        text: `Campaign #${c.id.toString()} cancelled. Backers can reclaim funds via Rage-Quit.`,
         hash: txHash,
       });
       await loadCampaigns();
@@ -598,288 +567,235 @@ export default function CampaignsPage() {
       const m0Pending = c.milestones[0]?.status === 0;
       const fundingOpen = c.nextMilestoneIndex === 0n && m0Pending && !c.cancelled && !c.circuitBreakerTripped;
       if (filter === "open") return fundingOpen;
-      if (filter === "building") return !fundingOpen;
+      if (filter === "settled") return !fundingOpen;
       return true;
     });
   }, [campaigns, filter]);
 
   const stage = FLOW_STAGES[activeStage];
-  const StageIcon = stage.icon;
 
   return (
     <>
       <ContractConfigBanner />
       <main className="shell">
         <section className="hero-grid">
-          <div className="hero-panel">
-            <div>
-              <p className="eyebrow">
-                <span className="dot pulse" /> {net.label} · Settlement Vault
-              </p>
-              <h1>Zero-Custody Escrows for Human &amp; AI Teams.</h1>
-              <p className="lede">
-                Stableon ProofCrowd pairs ERC-8004 Confirmation of Payee, EIP-3009 gasless funding, deterministic
-                prompt-injection filtering, and post-quantum milestone releases into a single verifiable treasury.
-              </p>
-            </div>
+          <div className="hero-copy">
+            <h1>Milestone escrows that settle on verified proof.</h1>
+            <p className="lede">
+              Escrow {symbol} on {net.label} behind ERC-8004 Confirmation of Payee, prompt-injection deliverable
+              screening, and post-quantum release gates.
+            </p>
 
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div className="hero-actions">
               <Link href="/launch" className="btn big">
-                <Rocket size={16} /> Launch Campaign
+                Launch Campaign
               </Link>
               <Link href="/arena" className="btn secondary big">
-                <ShieldAlert size={16} /> Red-Team Arena
-              </Link>
-              <Link href="/passports" className="btn ghost big">
-                <UserCheck size={16} /> Mint CoP Passport
+                Open Security Arena
               </Link>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <span className="pill">
-                <Coins size={13} color="var(--cyan)" />
-                Token: <strong>{symbol}</strong>
-              </span>
-              {isConnected && userTokenBalance !== null ? (
-                <span className="pill">
-                  <Wallet size={13} color="var(--good)" />
-                  Balance:{" "}
-                  <strong className="num">
-                    {Number(formatUnits(userTokenBalance, decimals)).toLocaleString(undefined, {
-                      maximumFractionDigits: 3,
-                    })}{" "}
-                    {symbol}
-                  </strong>
-                </span>
-              ) : (
-                <span className="pill">
-                  <Wallet size={13} color="var(--text-muted)" />
-                  Connect wallet to fund or attest
-                </span>
-              )}
-            </div>
+            <dl className="hero-stats">
+              <div>
+                <dt>Settlement token</dt>
+                <dd>{symbol}</dd>
+              </div>
+              <div>
+                <dt>Escrowed volume</dt>
+                <dd>{configured ? `${stats.totalFundedFormatted} ${symbol}` : "Unlinked"}</dd>
+              </div>
+              <div>
+                <dt>Wallet balance</dt>
+                <dd>
+                  {isConnected && userTokenBalance !== null
+                    ? `${Number(formatUnits(userTokenBalance, decimals)).toLocaleString(undefined, {
+                        maximumFractionDigits: 2,
+                      })} ${symbol}`
+                    : "Not connected"}
+                </dd>
+              </div>
+            </dl>
           </div>
 
-          <div className="hero-panel">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <span className="eyebrow" style={{ margin: 0 }}>
-                <Layers size={14} /> Interactive Architecture Flow
-              </span>
-              <span className="tag num">Step {stage.step} / 04</span>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+          <div className="card stack">
+            <div className="seg" role="tablist" aria-label="Protocol stages" style={{ width: "100%", justifyContent: "space-between" }}>
               {FLOW_STAGES.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
+                  role="tab"
+                  aria-selected={activeStage === idx}
                   onClick={() => setActiveStage(idx)}
-                  style={{
-                    padding: "9px 8px",
-                    borderRadius: 10,
-                    border: `1px solid ${activeStage === idx ? "var(--cyan)" : "var(--line)"}`,
-                    background: activeStage === idx ? "rgba(96, 242, 255, 0.08)" : "rgba(255,255,255,0.02)",
-                    color: activeStage === idx ? "var(--text)" : "var(--text-muted)",
-                    cursor: "pointer",
-                    textAlign: "left",
-                    font: "inherit",
-                  }}
+                  style={{ flex: 1, justifyContent: "center" }}
                 >
-                  <div className="mono" style={{ fontSize: 11, color: activeStage === idx ? "var(--cyan)" : "var(--text-faint)" }}>
-                    {item.step}
-                  </div>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {item.id.toUpperCase()}
-                  </div>
+                  {item.id}
                 </button>
               ))}
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={stage.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16 }}
-                className="subcard stack"
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <StageIcon size={17} color="var(--cyan)" />
-                    <strong style={{ fontSize: 15 }}>{stage.title}</strong>
-                  </div>
-                  <span className="status-pill info">{stage.badge}</span>
-                </div>
-                <p className="fine" style={{ color: "var(--text-2)" }}>
-                  {stage.summary}
-                </p>
-                <div
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: 8,
-                    background: "rgba(52, 211, 153, 0.06)",
-                    border: "1px solid var(--good-line)",
-                    fontSize: 12.5,
-                    color: "#a7f3d0",
-                  }}
-                >
-                  <strong>Security Guarantee:</strong> {stage.guarantee}
-                </div>
-                <div>
-                  <Link href={stage.href} className="btn secondary small">
-                    {stage.cta} <ArrowRight size={13} />
-                  </Link>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-
             <VaultFlowCanvas
               activeStage={activeStage}
-              fundedRatio={campaigns[0]?.goalAmount ? Number(campaigns[0].totalFunded) / Math.max(1, Number(campaigns[0].goalAmount)) : 0.72}
+              fundedRatio={
+                campaigns[0]?.goalAmount
+                  ? Number(campaigns[0].totalFunded) / Math.max(1, Number(campaigns[0].goalAmount))
+                  : 0.72
+              }
               circuitBroken={campaigns.some((c) => c.circuitBreakerTripped)}
             />
+
+            <div className="stack" style={{ gap: 10 }}>
+              <h2 style={{ fontSize: 17 }}>{stage.title}</h2>
+              <p className="fine" style={{ color: "var(--text-2)" }}>
+                {stage.summary}
+              </p>
+              <div className="row-between" style={{ paddingTop: 4 }}>
+                <span className="fine" style={{ color: "var(--good)" }}>
+                  {stage.guarantee}
+                </span>
+                <Link href={stage.href} className="btn ghost small">
+                  {stage.cta} <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="kpi-grid">
-          <div className="kpi-box">
-            <div className="kpi-label">Active Vault Campaigns</div>
-            <div className="kpi-value num">{configured ? stats.count : "—"}</div>
-            <div className="kpi-sub">{configured ? "Live contracts on chain" : "Set Vault address above"}</div>
+        <section className="kpi-strip" aria-label="Vault overview">
+          <div className="kpi-cell">
+            <div className="kpi-label">Live campaigns</div>
+            <div className="kpi-value">{configured ? stats.count : "—"}</div>
+            <div className="kpi-sub">Indexed from ProofCrowdVault</div>
           </div>
-          <div className="kpi-box">
-            <div className="kpi-label">Escrowed Volume</div>
-            <div className="kpi-value num">
-              {stats.totalFundedFormatted} <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{symbol}</span>
+          <div className="kpi-cell">
+            <div className="kpi-label">Total escrowed</div>
+            <div className="kpi-value">
+              {stats.totalFundedFormatted} <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{symbol}</span>
             </div>
             <div className="kpi-sub">Protected by milestone locks</div>
           </div>
-          <div className="kpi-box">
-            <div className="kpi-label">Milestones Settled</div>
-            <div className="kpi-value num" style={{ color: "var(--good)" }}>
+          <div className="kpi-cell">
+            <div className="kpi-label">Settled milestones</div>
+            <div className="kpi-value" style={{ color: "var(--good)" }}>
               {stats.settledMilestones}
             </div>
-            <div className="kpi-sub">Attested with PQ preimage</div>
+            <div className="kpi-sub">PQ preimage attested</div>
           </div>
-          <div className="kpi-box">
-            <div className="kpi-label">Collector Revenue</div>
-            <div className="kpi-value num" style={{ color: "var(--cyan)" }}>
-              {stats.totalRevenueFormatted} <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{symbol}</span>
+          <div className="kpi-cell">
+            <div className="kpi-label">Collector revenue</div>
+            <div className="kpi-value" style={{ color: "var(--accent)" }}>
+              {stats.totalRevenueFormatted} <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{symbol}</span>
             </div>
-            <div className="kpi-sub">Streamed to ProofPassNFT holders</div>
+            <div className="kpi-sub">Shared with ProofPass holders</div>
           </div>
         </section>
 
-        <AnimatePresence>
-          {txNotice && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className={`notice ${txNotice.kind}`}
-            >
-              <div className="row-between">
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  {txNotice.kind === "good" ? <CheckCircle2 size={16} /> : <ShieldAlert size={16} />}
-                  {txNotice.text}
-                </strong>
-                {txNotice.hash && (
-                  <a href={txUrl(txNotice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
-                    Explorer <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {txNotice && (
+          <div className={`notice ${txNotice.kind}`}>
+            <div className="row-between">
+              <strong>{txNotice.text}</strong>
+              {txNotice.hash && net.hasExplorer && (
+                <a href={txUrl(txNotice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
+                  View receipt <ExternalLink size={12} />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
-        <section id="campaigns" className="stack">
-          <div className="page-head" style={{ alignItems: "center" }}>
+        <section id="campaigns" className="stack" style={{ gap: 20 }}>
+          <div className="row-between">
             <div>
-              <h2>Live Escrow Campaigns</h2>
-              <p className="sub">Inspect milestone checkpoints, back builders with ProofPassNFTs, or attest deliverables.</p>
+              <h2>Escrow campaigns</h2>
+              <p className="fine" style={{ marginTop: 4 }}>
+                Back active raises with gasless EIP-3009 signatures, submit milestone deliverables, or vote to freeze
+                disputed releases.
+              </p>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              <div className="net-switch" role="tablist" aria-label="Filter campaigns">
-                <button type="button" aria-checked={filter === "all"} onClick={() => setFilter("all")}>
+              <div className="seg" role="tablist" aria-label="Filter campaigns">
+                <button type="button" aria-selected={filter === "all"} onClick={() => setFilter("all")}>
                   All ({campaigns.length})
                 </button>
-                <button type="button" aria-checked={filter === "open"} onClick={() => setFilter("open")}>
-                  Open Backing
+                <button type="button" aria-selected={filter === "open"} onClick={() => setFilter("open")}>
+                  Open
                 </button>
-                <button type="button" aria-checked={filter === "building"} onClick={() => setFilter("building")}>
-                  In Delivery
+                <button type="button" aria-selected={filter === "settled"} onClick={() => setFilter("settled")}>
+                  Closed / Active
                 </button>
               </div>
-              <motion.button
+              <button
                 type="button"
                 className="btn secondary small"
-                whileTap={{ scale: 0.96 }}
                 disabled={!configured || loading}
                 onClick={() => void loadCampaigns()}
               >
                 <RefreshCw size={13} className={loading ? "spin" : ""} />
-                {loading ? "Syncing..." : "Refresh"}
-              </motion.button>
+                {loading ? "Syncing" : "Refresh"}
+              </button>
             </div>
           </div>
 
           {!configured ? (
             <div className="card empty">
-              <ShieldCheck size={28} style={{ opacity: 0.5, marginBottom: 8 }} />
-              <div style={{ fontWeight: 600, color: "var(--text)" }}>Contracts Not Configured Yet</div>
+              <div style={{ fontWeight: 600, color: "var(--text)" }}>No contracts linked on {net.label}</div>
               <p className="fine" style={{ marginTop: 6 }}>
-                Run <code>pnpm deploy:aevum</code> or paste your deployed ProofCrowd addresses into the Configuration bar
-                above.
+                Run <code>pnpm deploy:aevum</code> or open the network setup bar above to configure addresses.
               </p>
             </div>
           ) : filteredCampaigns.length === 0 ? (
             <div className="card empty">
-              <Rocket size={28} style={{ opacity: 0.5, marginBottom: 8 }} />
               <div style={{ fontWeight: 600, color: "var(--text)" }}>
-                {campaigns.length === 0 ? "No Campaigns Deployed Yet" : "No Campaigns Match This Filter"}
+                {campaigns.length === 0 ? "No campaigns created yet" : "No campaigns match this filter"}
               </div>
-              <p className="fine" style={{ marginTop: 6 }}>
-                Be the first builder team to launch a verified ProofCrowd campaign.
-              </p>
               <div style={{ marginTop: 14 }}>
                 <Link href="/launch" className="btn small">
-                  <Rocket size={13} /> Launch First Campaign
+                  Launch campaign
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="stack">
+            <div className="stack" style={{ gap: 20 }}>
               {filteredCampaigns.map((c) => {
                 const pct =
                   c.goalAmount > 0n ? Math.min(100, Number((c.totalFunded * 100n) / c.goalAmount)) : 0;
                 const fundingLocked = c.nextMilestoneIndex > 0n || (c.milestones[0] && c.milestones[0].status !== 0);
+                const allDone = c.nextMilestoneIndex >= c.milestoneCount && c.milestoneCount > 0n;
+                const receiptEntry = (
+                  receiptsData.campaigns as Array<{
+                    id: number;
+                    receipts?: Record<string, string[]>;
+                  }>
+                )?.find((r) => BigInt(r.id) === c.id);
+                const lastTx =
+                  receiptEntry?.receipts?.finalized?.[0] ??
+                  receiptEntry?.receipts?.rageQuits?.[0] ??
+                  receiptEntry?.receipts?.funded?.[0] ??
+                  receiptEntry?.receipts?.created?.[0];
+
                 return (
-                  <article key={c.id.toString()} className="card interactive stack">
-                    <div className="row-between" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+                  <article key={c.id.toString()} className="card stack" style={{ gap: 18 }}>
+                    <div className="row-between" style={{ alignItems: "flex-start" }}>
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                          <span className="tag num">Campaign #{c.id.toString()}</span>
+                          <span className="tag num">#{c.id.toString()}</span>
                           {c.circuitBreakerTripped ? (
-                            <span className="status-pill bad">
-                              <Flame size={12} /> Circuit Breaker Tripped
-                            </span>
+                            <span className="status-pill bad">Circuit breaker tripped</span>
                           ) : c.rageQuitEligible ? (
-                            <span className="status-pill warn">Rage-Quit Eligible</span>
+                            <span className="status-pill warn">Rage-Quit eligible</span>
+                          ) : allDone ? (
+                            <span className="status-pill good">All milestones settled</span>
                           ) : fundingLocked ? (
-                            <span className="status-pill info">
-                              <Lock size={12} /> Building Phase
-                            </span>
+                            <span className="status-pill info">In delivery</span>
                           ) : (
-                            <span className="status-pill good">Open for Backing</span>
+                            <span className="status-pill good">Open for backing</span>
                           )}
                         </div>
-                        <h2 style={{ marginTop: 8, fontSize: 20 }}>{c.title}</h2>
-                        <div className="fine mono" style={{ marginTop: 4 }}>
-                          Creator {shortAddr(c.creator)} · Verifier {shortAddr(c.verifier)} · PQ Root{" "}
-                          {c.pqHashChainCommitment.slice(0, 12)}…
-                        </div>
+                        <h3 style={{ marginTop: 8, fontSize: 20, fontWeight: 600 }}>{c.title}</h3>
+                        <p className="fine" style={{ marginTop: 4 }}>
+                          Creator <span className="mono">{shortAddr(c.creator)}</span>, Verifier{" "}
+                          <span className="mono">{shortAddr(c.verifier)}</span>, Royalty{" "}
+                          <span className="num">{c.royaltyBps / 100}%</span>
+                        </p>
                       </div>
 
                       <div style={{ textAlign: "right" }}>
@@ -889,7 +805,7 @@ export default function CampaignsPage() {
                             / {formatUnits(c.goalAmount, decimals)} {symbol}
                           </small>
                         </div>
-                        <div className="fine num">{pct}% funded · {c.royaltyBps / 100}% ProofPass royalty</div>
+                        <div className="fine num">{pct}% funded</div>
                       </div>
                     </div>
 
@@ -897,206 +813,39 @@ export default function CampaignsPage() {
                       <span style={{ width: `${pct}%` }} />
                     </div>
 
-                    {/* Segmented Milestone Progress Strip */}
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: `repeat(${Math.max(1, c.milestones.length)}, minmax(0, 1fr))`,
-                        gap: 6,
-                      }}
-                    >
-                      {c.milestones.map((m, idx) => {
-                        const meta = STATUS_META[m.status] ?? { label: "Unknown", tone: "info" };
-                        return (
-                          <div
-                            key={idx}
-                            style={{
-                              padding: "8px 10px",
-                              borderRadius: 9,
-                              border: "1px solid var(--line)",
-                              background:
-                                m.status === 3
-                                  ? "var(--good-bg)"
-                                  : m.status === 4
-                                    ? "var(--bad-bg)"
-                                    : m.status === 2 || m.status === 1
-                                      ? "var(--warn-bg)"
-                                      : "rgba(255,255,255,0.02)",
-                            }}
-                          >
-                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
-                              <span className="num" style={{ fontWeight: 600 }}>
-                                M{idx + 1} · {m.allocationBps / 100}%
-                              </span>
-                              <span style={{ color: `var(--${meta.tone === "info" ? "cyan" : meta.tone})` }}>
-                                {meta.label}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Funding Bar (cleanly replaced by outcome bar on closed/settled campaigns) */}
-                    {(() => {
-                      const allDone = c.nextMilestoneIndex >= c.milestoneCount && c.milestoneCount > 0n;
-                      const receiptEntry = (
-                        receiptsData.campaigns as Array<{
-                          id: number;
-                          receipts?: Record<string, string[]>;
-                        }>
-                      )?.find((r) => BigInt(r.id) === c.id);
-                      const lastTx =
-                        receiptEntry?.receipts?.finalized?.[0] ??
-                        receiptEntry?.receipts?.rageQuits?.[0] ??
-                        receiptEntry?.receipts?.funded?.[0] ??
-                        receiptEntry?.receipts?.created?.[0];
-
-                      if (c.cancelled || c.circuitBreakerTripped || allDone || fundingLocked) {
-                        return (
-                          <div
-                            className="subcard"
-                            style={{
-                              display: "flex",
-                              flexWrap: "wrap",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: 10,
-                            }}
-                          >
-                            <span className="fine">
-                              {c.cancelled
-                                ? "Campaign cancelled — unspent escrow is redeemable via Rage-Quit in Portfolio."
-                                : c.circuitBreakerTripped
-                                  ? "Circuit breaker tripped by backer quorum — Rage-Quit refunds active in Portfolio."
-                                  : allDone
-                                    ? "All milestones finalized & payroll distributed."
-                                    : "Backing locked — Milestone 1 is already underway."}
-                            </span>
-                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                              {lastTx && net.hasExplorer && (
-                                <a href={txUrl(lastTx)} target="_blank" rel="noreferrer" className="btn ghost small">
-                                  On-Chain Receipt <ExternalLink size={12} />
-                                </a>
-                              )}
-                              {!c.cancelled &&
-                                userAddress?.toLowerCase() === c.creator.toLowerCase() &&
-                                (c.totalFunded === 0n || BigInt(Math.floor(Date.now() / 1000)) > c.fundingDeadline) && (
-                                  <button
-                                    type="button"
-                                    className="btn ghost small"
-                                    disabled={busyKey === `cancel-${c.id}`}
-                                    onClick={() => void handleCancelCampaign(c)}
-                                  >
-                                    Cancel Campaign
-                                  </button>
-                                )}
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <div
-                          className="subcard"
-                          style={{
-                            display: "flex",
-                            flexWrap: "wrap",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: 12,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                            <input
-                              className="field"
-                              style={{ width: 120 }}
-                              type="number"
-                              min="1"
-                              step="1"
-                              value={fundAmount[c.id.toString()] ?? "5"}
-                              onChange={(e) => setFundAmount((prev) => ({ ...prev, [c.id.toString()]: e.target.value }))}
-                              aria-label={`Fund amount in ${symbol}`}
-                            />
-                            <label
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 6,
-                                fontSize: 13,
-                                color: "var(--text-2)",
-                                cursor: "pointer",
-                              }}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={Boolean(gaslessMode[c.id.toString()])}
-                                onChange={(e) =>
-                                  setGaslessMode((prev) => ({ ...prev, [c.id.toString()]: e.target.checked }))
-                                }
-                              />
-                              <Zap size={13} color="var(--cyan)" /> Gasless EIP-3009
-                            </label>
-                          </div>
-
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                            {lastTx && net.hasExplorer && (
-                              <a href={txUrl(lastTx)} target="_blank" rel="noreferrer" className="btn ghost small">
-                                Receipt <ExternalLink size={12} />
-                              </a>
-                            )}
-                            <motion.button
-                              type="button"
-                              className="btn"
-                              whileTap={{ scale: 0.97 }}
-                              disabled={!isConnected || busyKey === `fund-${c.id}`}
-                              onClick={() => void handleFund(c)}
-                            >
-                              {busyKey === `fund-${c.id}` ? <Loader2 size={14} className="spin" /> : <Coins size={14} />}
-                              {busyKey === `fund-${c.id}` ? "Minting ProofPass..." : `Back & Mint ProofPass`}
-                            </motion.button>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Milestone Detail Cards */}
-                    <div className="stack" style={{ gap: 10 }}>
+                    {/* Ruled Milestones List (no nested subcards) */}
+                    <div className="section-rule ruled-list">
                       {c.milestones.map((m, idx) => {
                         const isCurrent = BigInt(idx) === c.nextMilestoneIndex;
                         const isCreator = userAddress?.toLowerCase() === c.creator.toLowerCase();
                         const isVerifier = userAddress?.toLowerCase() === c.verifier.toLowerCase();
                         const meta = STATUS_META[m.status] ?? { label: "Unknown", tone: "info" };
                         return (
-                          <div key={idx} className="subcard stack" style={{ gap: 10 }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                                <strong>
-                                  Milestone {idx + 1} · {m.allocationBps / 100}% Tranche
+                          <div key={idx} className="ruled-row">
+                            <div className="row-between">
+                              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                                <strong className="num">
+                                  Milestone {idx + 1} ({m.allocationBps / 100}%)
                                 </strong>
                                 <span className={`status-pill ${meta.tone}`}>{meta.label}</span>
-                              </div>
-                              <div className="fine mono">Payroll Root {m.payrollMerkleRoot.slice(0, 12)}…</div>
-                            </div>
-
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                              {m.splits.map((s, sIdx) => (
-                                <span key={sIdx} className="pill">
-                                  <span className="dot" />
-                                  CoP <strong>@{s.handle}</strong> ({s.shareBps / 100}%
-                                  {s.vestingDuration > 0n ? ` · ${s.vestingDuration.toString()}s stream` : " · instant"})
+                                <span className="fine">
+                                  {m.splits
+                                    .map(
+                                      (s) =>
+                                        `@${s.handle} (${s.shareBps / 100}%, ${s.vestingDuration > 0n ? `${s.vestingDuration.toString()}s stream` : "instant"})`,
+                                    )
+                                    .join(", ")}
                                 </span>
-                              ))}
-                            </div>
-
-                            {m.proofURI && (
-                              <div className="fine mono">
-                                Proof URI: {m.proofURI} · Hash {m.deliverableHash.slice(0, 14)}…
                               </div>
-                            )}
+                              {m.proofURI && (
+                                <a href={m.proofURI} target="_blank" rel="noreferrer" className="fine mono">
+                                  Proof <ExternalLink size={11} style={{ verticalAlign: "-1px" }} />
+                                </a>
+                              )}
+                            </div>
 
                             {isCurrent && (
-                              <div className="stack" style={{ gap: 8 }}>
+                              <div className="stack" style={{ gap: 10 }}>
                                 {(m.status === 0 || m.status === 1) && isCreator && (
                                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                                     <input
@@ -1123,11 +872,7 @@ export default function CampaignsPage() {
                                       disabled={busyKey === `submit-${c.id}-${idx}`}
                                       onClick={() => void handleSubmitDeliverable(c, idx)}
                                     >
-                                      {busyKey === `submit-${c.id}-${idx}` ? (
-                                        <Loader2 size={13} className="spin" />
-                                      ) : (
-                                        <ShieldCheck size={13} />
-                                      )}
+                                      {busyKey === `submit-${c.id}-${idx}` && <Loader2 size={13} className="spin" />}
                                       Submit Deliverable
                                     </button>
                                   </div>
@@ -1150,20 +895,16 @@ export default function CampaignsPage() {
                                       disabled={busyKey === `attest-${c.id}-${idx}`}
                                       onClick={() => void handleAttestMilestone(c, idx, m.deliverableHash)}
                                     >
-                                      {busyKey === `attest-${c.id}-${idx}` ? (
-                                        <Loader2 size={13} className="spin" />
-                                      ) : (
-                                        <KeyRound size={13} />
-                                      )}
+                                      {busyKey === `attest-${c.id}-${idx}` && <Loader2 size={13} className="spin" />}
                                       Attest with PQ Preimage
                                     </button>
                                   </div>
                                 )}
 
                                 {m.status === 2 && (
-                                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                                  <div className="row-between">
                                     <span className="fine">
-                                      Unlocks at {new Date(Number(m.unlocksAt) * 1000).toLocaleString()}
+                                      Challenge ends {new Date(Number(m.unlocksAt) * 1000).toLocaleString()}
                                     </span>
                                     <button
                                       type="button"
@@ -1171,34 +912,17 @@ export default function CampaignsPage() {
                                       disabled={busyKey === `finalize-${c.id}-${idx}`}
                                       onClick={() => void handleFinalizeMilestone(c, idx)}
                                     >
-                                      {busyKey === `finalize-${c.id}-${idx}` ? (
-                                        <Loader2 size={13} className="spin" />
-                                      ) : (
-                                        <CheckCircle2 size={13} />
-                                      )}
-                                      Finalize Milestone &amp; Release Payroll
+                                      {busyKey === `finalize-${c.id}-${idx}` && <Loader2 size={13} className="spin" />}
+                                      Finalize Milestone
                                     </button>
                                   </div>
                                 )}
 
                                 {(m.status === 1 || m.status === 2) && !c.circuitBreakerTripped && (
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "space-between",
-                                      flexWrap: "wrap",
-                                      gap: 8,
-                                      paddingTop: 6,
-                                      borderTop: "1px dashed var(--line)",
-                                    }}
-                                  >
+                                  <div className="row-between">
                                     <span className="fine num">
-                                      Backer Freeze Quorum:{" "}
-                                      <strong>
-                                        {formatUnits(m.disputeVotesAmount, decimals)} /{" "}
-                                        {formatUnits((c.activeStakeAmount * 2000n) / 10000n, decimals)} {symbol} (20%)
-                                      </strong>
+                                      Freeze quorum: {formatUnits(m.disputeVotesAmount, decimals)} /{" "}
+                                      {formatUnits((c.activeStakeAmount * 2000n) / 10000n, decimals)} {symbol} (20%)
                                     </span>
                                     {userPassByCampaign[c.id.toString()] !== undefined && (
                                       <button
@@ -1207,11 +931,7 @@ export default function CampaignsPage() {
                                         disabled={busyKey === `freeze-${c.id}-${idx}`}
                                         onClick={() => void handleVoteFreeze(c, idx, userPassByCampaign[c.id.toString()])}
                                       >
-                                        {busyKey === `freeze-${c.id}-${idx}` ? (
-                                          <Loader2 size={13} className="spin" />
-                                        ) : (
-                                          <Flame size={13} />
-                                        )}
+                                        {busyKey === `freeze-${c.id}-${idx}` && <Loader2 size={13} className="spin" />}
                                         Vote Freeze (Pass #{userPassByCampaign[c.id.toString()].toString()})
                                       </button>
                                     )}
@@ -1222,6 +942,99 @@ export default function CampaignsPage() {
                           </div>
                         );
                       })}
+                    </div>
+
+                    {/* Clean Footer Action Row */}
+                    <div className="section-rule row-between">
+                      {c.cancelled || c.circuitBreakerTripped || allDone || fundingLocked ? (
+                        <>
+                          <span className="fine">
+                            {c.cancelled
+                              ? "Campaign cancelled. Remaining backers can execute Rage-Quit in Portfolio."
+                              : c.circuitBreakerTripped
+                                ? "Frozen by backer quorum. Rage-Quit refunds are enabled in Portfolio."
+                                : allDone
+                                  ? "All milestones settled cleanly on-chain."
+                                  : "Backing closed while Milestone 1 is active."}
+                          </span>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            {lastTx && net.hasExplorer && (
+                              <a href={txUrl(lastTx)} target="_blank" rel="noreferrer" className="btn ghost small">
+                                Explorer receipt <ExternalLink size={12} />
+                              </a>
+                            )}
+                            {!c.cancelled &&
+                              userAddress?.toLowerCase() === c.creator.toLowerCase() &&
+                              (c.totalFunded === 0n || BigInt(Math.floor(Date.now() / 1000)) > c.fundingDeadline) && (
+                                <button
+                                  type="button"
+                                  className="btn ghost small"
+                                  disabled={busyKey === `cancel-${c.id}`}
+                                  onClick={() => void handleCancelCampaign(c)}
+                                >
+                                  Cancel campaign
+                                </button>
+                              )}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                            <input
+                              className="field"
+                              style={{ width: 110 }}
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={fundAmount[c.id.toString()] ?? "5"}
+                              onChange={(e) =>
+                                setFundAmount((prev) => ({ ...prev, [c.id.toString()]: e.target.value }))
+                              }
+                              aria-label={`Fund amount in ${symbol}`}
+                            />
+                            <label
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 6,
+                                fontSize: 13.5,
+                                color: "var(--text-2)",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={Boolean(gaslessMode[c.id.toString()])}
+                                onChange={(e) =>
+                                  setGaslessMode((prev) => ({ ...prev, [c.id.toString()]: e.target.checked }))
+                                }
+                              />
+                              Gasless EIP-3009
+                            </label>
+                          </div>
+
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            {lastTx && net.hasExplorer && (
+                              <a href={txUrl(lastTx)} target="_blank" rel="noreferrer" className="btn ghost small">
+                                Receipt <ExternalLink size={12} />
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={!isConnected || busyKey === `fund-${c.id}`}
+                              onClick={() => void handleFund(c)}
+                            >
+                              {busyKey === `fund-${c.id}` && <Loader2 size={14} className="spin" />}
+                              {busyKey === `fund-${c.id}`
+                                ? "Minting ProofPass"
+                                : isConnected
+                                  ? "Back & Mint ProofPass"
+                                  : "Connect wallet to back"}
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </article>
                 );

@@ -1,24 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  KeyRound,
-  Layers,
-  Loader2,
-  Plus,
-  Rocket,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  UserCheck,
-  Wand2,
-} from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2, Plus, Trash2, Wand2 } from "lucide-react";
 import { keccak256, parseUnits, stringToHex, type Address, type Hex } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc8004RegistryAbi, proofCrowdVaultAbi, txUrl } from "@aevum-kit/aevum";
@@ -70,13 +53,13 @@ export default function LaunchCampaignPage() {
     {
       allocationBps: 4000,
       daysFromNow: 14,
-      specText: "Core smart contracts + Foundry test suite passing",
+      specText: "Core smart contracts and passing Foundry test suite",
       splits: [{ wallet: "", handle: "", role: "Lead Solidity", shareBps: 10000, vestingDuration: 0 }],
     },
     {
       allocationBps: 6000,
       daysFromNow: 30,
-      specText: "Live Aevum API + MCP server deployment",
+      specText: "Live Aevum API and MCP server deployment",
       splits: [{ wallet: "", handle: "", role: "Fullstack + AI Agent", shareBps: 10000, vestingDuration: 600 }],
     },
   ]);
@@ -200,7 +183,7 @@ export default function LaunchCampaignPage() {
           items.push({
             label: `M${i + 1} @${s.handle || "unset"}`,
             matched,
-            detail: matched ? `Verified CoP · Rep ${Number(rep) / 100}%` : reason || "Wallet & handle mismatch",
+            detail: matched ? `Verified (${Number(rep) / 100}% rep)` : reason || "Wallet mismatch",
           });
         }
       }
@@ -272,7 +255,7 @@ export default function LaunchCampaignPage() {
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       setNotice({
         kind: "good",
-        text: "Campaign deployed on-chain! Copy and store your Post-Quantum milestone preimages from the right panel.",
+        text: "Campaign deployed on-chain. Save your Post-Quantum milestone preimages from the blueprint panel.",
         hash: txHash,
       });
     } catch (err) {
@@ -294,71 +277,58 @@ export default function LaunchCampaignPage() {
       <main className="shell">
         <div className="page-head">
           <div>
-            <p className="eyebrow">
-              <Rocket size={14} /> Zero-Custody Campaign Studio
-            </p>
             <h1>Launch a ProofCrowd Campaign</h1>
             <p className="lede">
-              Configure milestone tranches, lock Confirmation-of-Payee contributor splits upfront, commit a Post-Quantum
-              hash ladder, and deploy directly to ProofCrowdVault.
+              Define milestone tranches, verify contributor handles with Confirmation of Payee, commit a post-quantum
+              hash chain, and deploy an escrow campaign on {net.label}.
             </p>
           </div>
           {isConnected && (
-            <motion.button type="button" className="btn secondary" whileTap={{ scale: 0.97 }} onClick={autoFillMyWallet}>
-              <Wand2 size={14} /> Auto-Fill My Wallet
-            </motion.button>
+            <button type="button" className="btn secondary" onClick={autoFillMyWallet}>
+              <Wand2 size={14} /> Auto-fill my wallet
+            </button>
           )}
         </div>
 
-        <AnimatePresence>
-          {notice && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className={`notice ${notice.kind}`}
-            >
-              <div className="row-between">
-                <strong style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  {notice.kind === "good" ? <CheckCircle2 size={16} /> : <ShieldAlert size={16} />}
-                  {notice.text}
-                </strong>
-                {notice.hash && net.hasExplorer && (
-                  <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
-                    Explorer <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {notice && (
+          <div className={`notice ${notice.kind}`}>
+            <div className="row-between">
+              <strong>{notice.text}</strong>
+              {notice.hash && net.hasExplorer && (
+                <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
+                  Receipt <ExternalLink size={12} />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="split-pane">
           <form onSubmit={handleLaunch} className="stack">
             <section className="card stack">
               <div>
-                <h2>1. Campaign &amp; Guardrail Parameters</h2>
-                <p className="sub">Define your funding cap, ProofPass collector royalty, and dispute timings.</p>
+                <h2>Campaign &amp; Guardrail Parameters</h2>
+                <p className="sub">Set funding target, ProofPass royalty share, and challenge periods.</p>
               </div>
 
               <label className="field-label">
-                Campaign Title
+                Campaign title
                 <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
               </label>
 
               <div className="grid-2">
                 <label className="field-label">
-                  Verifier Wallet (Human / AI Agent)
+                  Verifier wallet
                   <input
                     className="field"
                     value={verifier}
                     onChange={(e) => setVerifier(e.target.value)}
-                    placeholder="0x... (can click Auto-Fill for testing)"
+                    placeholder="0x..."
                     required
                   />
                 </label>
                 <label className="field-label">
-                  Funding Goal ({symbol})
+                  Funding goal ({symbol})
                   <input
                     className="field"
                     type="number"
@@ -369,11 +339,8 @@ export default function LaunchCampaignPage() {
                     required
                   />
                 </label>
-              </div>
-
-              <div className="grid-2">
                 <label className="field-label">
-                  ProofPass Royalty Share (%)
+                  ProofPass royalty (%)
                   <input
                     className="field"
                     type="number"
@@ -384,7 +351,7 @@ export default function LaunchCampaignPage() {
                   />
                 </label>
                 <label className="field-label">
-                  Funding Window (Days)
+                  Funding window (days)
                   <input
                     className="field"
                     type="number"
@@ -394,7 +361,7 @@ export default function LaunchCampaignPage() {
                   />
                 </label>
                 <label className="field-label">
-                  Challenge Window (Seconds)
+                  Challenge window (seconds)
                   <input
                     className="field"
                     type="number"
@@ -404,7 +371,7 @@ export default function LaunchCampaignPage() {
                   />
                 </label>
                 <label className="field-label">
-                  Velocity Cooldown (Seconds)
+                  Velocity cooldown (seconds)
                   <input
                     className="field"
                     type="number"
@@ -417,31 +384,31 @@ export default function LaunchCampaignPage() {
             </section>
 
             <section className="card stack">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+              <div className="row-between">
                 <div>
-                  <h2>2. Milestone Tranches &amp; CoP Splits</h2>
-                  <p className="sub">All milestone allocations must total exactly 10,000 bps (100%).</p>
+                  <h2>Milestone Tranches &amp; Splits</h2>
+                  <p className="sub">Milestone allocations must total 10,000 bps (100%).</p>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span className={`status-pill ${allocationValid ? "good" : "warn"}`}>
-                    {totalAllocationBps / 100}% Allocated
+                  <span className={`status-pill ${allocationValid ? "good" : "warn"} num`}>
+                    {totalAllocationBps / 100}% allocated
                   </span>
                   <button type="button" className="btn secondary small" onClick={addMilestone}>
-                    <Plus size={13} /> Add Milestone
+                    <Plus size={13} /> Add milestone
                   </button>
                 </div>
               </div>
 
-              <div className="stack">
+              <div className="section-rule ruled-list">
                 {milestones.map((m, mIdx) => (
-                  <div key={mIdx} className="subcard stack">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div key={mIdx} className="ruled-row stack">
+                    <div className="row-between">
                       <strong>
-                        Milestone #{mIdx + 1} · {m.allocationBps / 100}% Tranche
+                        Milestone {mIdx + 1} ({m.allocationBps / 100}%)
                       </strong>
                       {milestones.length > 1 && (
                         <button type="button" className="btn ghost small" onClick={() => removeMilestone(mIdx)}>
-                          <Trash2 size={13} /> Remove
+                          <Trash2 size={13} /> Remove milestone
                         </button>
                       )}
                     </div>
@@ -462,7 +429,7 @@ export default function LaunchCampaignPage() {
                         />
                       </label>
                       <label className="field-label">
-                        Deadline (Days from Launch)
+                        Deadline (days from launch)
                         <input
                           className="field"
                           type="number"
@@ -479,7 +446,7 @@ export default function LaunchCampaignPage() {
                     </div>
 
                     <label className="field-label">
-                      Deliverable Specification Hash Input
+                      Specification description
                       <input
                         className="field"
                         value={m.specText}
@@ -492,18 +459,9 @@ export default function LaunchCampaignPage() {
                       />
                     </label>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: 8,
-                        marginTop: 4,
-                      }}
-                    >
+                    <div className="row-between">
                       <span className="fine">
-                        Contributor Splits (sum:{" "}
+                        Contributor splits (sum:{" "}
                         <strong
                           className="num"
                           style={{
@@ -518,110 +476,110 @@ export default function LaunchCampaignPage() {
                         )
                       </span>
                       <button type="button" className="btn ghost small" onClick={() => addSplit(mIdx)}>
-                        <Plus size={12} /> Add Split
+                        <Plus size={12} /> Add split
                       </button>
                     </div>
 
                     {m.splits.map((s, sIdx) => (
-                      <div key={sIdx} className="stack" style={{ gap: 8, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--line)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <span className="fine">Split #{sIdx + 1}</span>
+                      <div key={sIdx} className="well stack" style={{ gap: 10 }}>
+                        <div className="row-between">
+                          <span className="fine">Payee #{sIdx + 1}</span>
                           {m.splits.length > 1 && (
                             <button type="button" className="btn ghost small" onClick={() => removeSplit(mIdx, sIdx)}>
-                              <Trash2 size={12} /> Remove
+                              Remove
                             </button>
                           )}
                         </div>
                         <div className="grid-2">
-                        <label className="field-label">
-                          Contributor Wallet
-                          <input
-                            className="field"
-                            value={s.wallet}
-                            placeholder="0x..."
-                            required
-                            onChange={(e) => {
-                              const v = e.target.value;
-                              setMilestones((prev) =>
-                                prev.map((item, i) =>
-                                  i === mIdx
-                                    ? {
-                                        ...item,
-                                        splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, wallet: v } : sp)),
-                                      }
-                                    : item,
-                                ),
-                              );
-                            }}
-                          />
-                        </label>
-                        <label className="field-label">
-                          ERC-8004 Handle (without @)
-                          <input
-                            className="field"
-                            value={s.handle}
-                            placeholder="alice_dev"
-                            required
-                            onChange={(e) => {
-                              const v = e.target.value;
-                              setMilestones((prev) =>
-                                prev.map((item, i) =>
-                                  i === mIdx
-                                    ? {
-                                        ...item,
-                                        splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, handle: v } : sp)),
-                                      }
-                                    : item,
-                                ),
-                              );
-                            }}
-                          />
-                        </label>
-                        <label className="field-label">
-                          Payroll Share (bps)
-                          <input
-                            className="field"
-                            type="number"
-                            value={s.shareBps}
-                            onChange={(e) => {
-                              const v = Number(e.target.value);
-                              setMilestones((prev) =>
-                                prev.map((item, i) =>
-                                  i === mIdx
-                                    ? {
-                                        ...item,
-                                        splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, shareBps: v } : sp)),
-                                      }
-                                    : item,
-                                ),
-                              );
-                            }}
-                          />
-                        </label>
-                        <label className="field-label">
-                          Stream Duration (sec, 0 = instant)
-                          <input
-                            className="field"
-                            type="number"
-                            min="0"
-                            value={s.vestingDuration}
-                            onChange={(e) => {
-                              const v = Number(e.target.value);
-                              setMilestones((prev) =>
-                                prev.map((item, i) =>
-                                  i === mIdx
-                                    ? {
-                                        ...item,
-                                        splits: item.splits.map((sp, j) =>
-                                          j === sIdx ? { ...sp, vestingDuration: v } : sp,
-                                        ),
-                                      }
-                                    : item,
-                                ),
-                              );
-                            }}
-                          />
-                        </label>
+                          <label className="field-label">
+                            Wallet address
+                            <input
+                              className="field"
+                              value={s.wallet}
+                              placeholder="0x..."
+                              required
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                setMilestones((prev) =>
+                                  prev.map((item, i) =>
+                                    i === mIdx
+                                      ? {
+                                          ...item,
+                                          splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, wallet: v } : sp)),
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                            />
+                          </label>
+                          <label className="field-label">
+                            ERC-8004 handle (without @)
+                            <input
+                              className="field"
+                              value={s.handle}
+                              placeholder="alice_dev"
+                              required
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                setMilestones((prev) =>
+                                  prev.map((item, i) =>
+                                    i === mIdx
+                                      ? {
+                                          ...item,
+                                          splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, handle: v } : sp)),
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                            />
+                          </label>
+                          <label className="field-label">
+                            Share (bps)
+                            <input
+                              className="field"
+                              type="number"
+                              value={s.shareBps}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                setMilestones((prev) =>
+                                  prev.map((item, i) =>
+                                    i === mIdx
+                                      ? {
+                                          ...item,
+                                          splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, shareBps: v } : sp)),
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                            />
+                          </label>
+                          <label className="field-label">
+                            Stream duration (sec, 0 = instant)
+                            <input
+                              className="field"
+                              type="number"
+                              min="0"
+                              value={s.vestingDuration}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                setMilestones((prev) =>
+                                  prev.map((item, i) =>
+                                    i === mIdx
+                                      ? {
+                                          ...item,
+                                          splits: item.splits.map((sp, j) =>
+                                            j === sIdx ? { ...sp, vestingDuration: v } : sp,
+                                          ),
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                            />
+                          </label>
                         </div>
                       </div>
                     ))}
@@ -630,81 +588,65 @@ export default function LaunchCampaignPage() {
               </div>
             </section>
 
-            <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center" }}>
+            <div className="row-between" style={{ gap: 12 }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <button type="button" className="btn secondary" disabled={copBusy} onClick={() => void runPreFlightCop()}>
-                  {copBusy ? <Loader2 size={14} className="spin" /> : <UserCheck size={14} />}
-                  Pre-Flight CoP Check
+                  {copBusy && <Loader2 size={14} className="spin" />}
+                  Pre-flight CoP check
                 </button>
                 <button type="button" className="btn secondary" onClick={generateSecurityBundles}>
-                  <KeyRound size={14} /> Generate PQ + Merkle Root
+                  Generate PQ + Merkle
                 </button>
               </div>
-              <motion.button
+              <button
                 type="submit"
                 className="btn big"
-                whileTap={{ scale: 0.97 }}
                 disabled={!isConnected || !configured || !allocationValid || busy}
               >
-                {busy ? <Loader2 size={16} className="spin" /> : <Rocket size={16} />}
-                {busy ? "Deploying Escrow..." : "Launch Campaign On-Chain"}
-              </motion.button>
+                {busy && <Loader2 size={15} className="spin" />}
+                {busy ? "Deploying Campaign" : isConnected ? "Launch Campaign" : "Connect wallet to launch"}
+              </button>
             </div>
           </form>
 
-          <aside className="stack" style={{ position: "sticky", top: 82 }}>
+          <aside className="stack" style={{ position: "sticky", top: 84 }}>
             <div className="card stack">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h2>
-                  <Layers size={16} color="var(--cyan)" /> Live Campaign Blueprint
-                </h2>
+              <div className="row-between">
+                <h2>Campaign Blueprint</h2>
                 <span className={`status-pill ${allocationValid ? "good" : "warn"}`}>
-                  {allocationValid ? "Valid Splits" : "Check Bps"}
+                  {allocationValid ? "Valid splits" : "Check bps"}
                 </span>
               </div>
 
-              <div className="subcard stack" style={{ gap: 8 }}>
+              <div className="section-rule stack" style={{ gap: 12 }}>
                 <div style={{ fontWeight: 600, fontSize: 16 }}>{title || "Untitled Campaign"}</div>
-                <div className="kpi-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                <dl className="hero-stats" style={{ paddingTop: 12, marginTop: 0, gridTemplateColumns: "1fr 1fr" }}>
                   <div>
-                    <div className="kpi-label">Target Goal</div>
-                    <div className="num" style={{ fontSize: 19, fontWeight: 700, marginTop: 3 }}>
+                    <dt>Target goal</dt>
+                    <dd>
                       {goalAmount || "0"} {symbol}
-                    </div>
+                    </dd>
                   </div>
                   <div>
-                    <div className="kpi-label">ProofPass Royalty</div>
-                    <div className="num" style={{ fontSize: 19, fontWeight: 700, marginTop: 3, color: "var(--cyan)" }}>
-                      {royaltyPct || "0"}%
-                    </div>
+                    <dt>ProofPass royalty</dt>
+                    <dd style={{ color: "var(--accent)" }}>{royaltyPct || "0"}%</dd>
                   </div>
-                </div>
-                <div className="fine">
-                  {milestones.length} milestone tranche{milestones.length === 1 ? "" : "s"} · {challengeSeconds}s
-                  challenge window · {cooldownSeconds}s velocity cooldown
-                </div>
+                </dl>
+                <p className="fine">
+                  {milestones.length} milestone tranche{milestones.length === 1 ? "" : "s"}, {challengeSeconds}s
+                  challenge window, {cooldownSeconds}s cooldown.
+                </p>
               </div>
 
-              <div className="subcard stack" style={{ gap: 8 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <UserCheck size={14} color="var(--cyan)" /> CoP Pre-Flight Status
-                  </strong>
+              <div className="section-rule stack" style={{ gap: 8 }}>
+                <div className="row-between">
+                  <strong>CoP Pre-Flight</strong>
                   <span className="tag">{copChecks ? "Checked" : "Pending"}</span>
                 </div>
                 {copChecks ? (
                   <div className="stack" style={{ gap: 6 }}>
                     {copChecks.map((item, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                          fontSize: 12.5,
-                        }}
-                      >
+                      <div key={i} className="row-between" style={{ fontSize: 13 }}>
                         <span className="mono">{item.label}</span>
                         <span className={`status-pill ${item.matched ? "good" : "bad"}`}>{item.detail}</span>
                       </div>
@@ -712,41 +654,24 @@ export default function LaunchCampaignPage() {
                   </div>
                 ) : (
                   <p className="fine">
-                    Click &ldquo;Pre-Flight CoP Check&rdquo; to confirm all contributor handles match their wallets in
-                    ERC8004Registry before spending gas.
+                    Run Pre-flight CoP check to confirm all contributor wallets match ERC8004Registry before signing.
                   </p>
                 )}
               </div>
 
-              <div className="subcard stack" style={{ gap: 8 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <ShieldCheck size={14} color="var(--good)" /> Cryptographic Security Bundle
-                  </strong>
-                  <span className="tag">{pqBundle ? "Generated" : "Auto on launch"}</span>
+              <div className="section-rule stack" style={{ gap: 8 }}>
+                <div className="row-between">
+                  <strong>Post-Quantum Bundle</strong>
+                  <span className="tag">{pqBundle ? "Ready" : "Auto on launch"}</span>
                 </div>
                 {pqBundle ? (
                   <div className="stack" style={{ gap: 8 }}>
-                    <div className="fine mono">
-                      PQ Root Commitment: <span style={{ color: "var(--cyan)" }}>{pqBundle.rootCommitment.slice(0, 20)}…</span>
-                    </div>
+                    <div className="fine mono">Root: {pqBundle.rootCommitment.slice(0, 22)}…</div>
                     {pqBundle.milestonePreimages.map((pre, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                          padding: "8px 10px",
-                          borderRadius: 8,
-                          background: "var(--surface-2)",
-                          border: "1px solid var(--line)",
-                        }}
-                      >
-                        <div className="mono" style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div key={idx} className="well row-between" style={{ padding: "8px 12px" }}>
+                        <span className="mono" style={{ fontSize: 12 }}>
                           M{idx + 1}: {pre.slice(0, 18)}…
-                        </div>
+                        </span>
                         <button type="button" className="btn ghost small" onClick={() => void copyPreimage(idx, pre)}>
                           {copiedPreimage === idx ? <Check size={12} /> : <Copy size={12} />}
                           {copiedPreimage === idx ? "Copied" : "Copy"}
@@ -755,14 +680,13 @@ export default function LaunchCampaignPage() {
                     ))}
                     {merkleRoots.length > 0 && (
                       <div className="fine mono">
-                        Merkle Roots: {merkleRoots.map((r, i) => `M${i + 1}:${r.slice(0, 10)}…`).join(" · ")}
+                        Merkle roots: {merkleRoots.map((r, i) => `M${i + 1}:${r.slice(0, 10)}…`).join(", ")}
                       </div>
                     )}
                   </div>
                 ) : (
                   <p className="fine">
-                    Click &ldquo;Generate PQ + Merkle Root&rdquo; now to inspect and save your Post-Quantum hash-chain
-                    preimages ahead of deployment.
+                    Generate PQ + Merkle upfront to copy and archive milestone release preimages before launch.
                   </p>
                 )}
               </div>
