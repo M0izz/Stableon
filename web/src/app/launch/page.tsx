@@ -1,7 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { keccak256, parseUnits, stringToHex, toHex, type Address, type Hex } from "viem";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  KeyRound,
+  Layers,
+  Loader2,
+  Plus,
+  Rocket,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  UserCheck,
+  Wand2,
+} from "lucide-react";
+import { keccak256, parseUnits, stringToHex, type Address, type Hex } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc8004RegistryAbi, proofCrowdVaultAbi, txUrl } from "@aevum-kit/aevum";
 import { ContractConfigBanner } from "@/components/ContractConfigBanner";
@@ -26,9 +44,15 @@ interface MilestoneDraft {
   splits: SplitDraft[];
 }
 
+interface CopCheckItem {
+  label: string;
+  matched: boolean;
+  detail: string;
+}
+
 export default function LaunchCampaignPage() {
   const { net } = useNetwork();
-  const { registry, vault } = useProofCrowdAddresses();
+  const { registry, vault, configured } = useProofCrowdAddresses();
   const { address: userAddress, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: net.chain.id });
   const { writeContractAsync } = useWriteContract();
@@ -36,7 +60,7 @@ export default function LaunchCampaignPage() {
 
   const [title, setTitle] = useState("Autonomous SDK & AI Oracle");
   const [verifier, setVerifier] = useState("");
-  const [goalAmount, setGoalAmount] = useState("100");
+  const [goalAmount, setGoalAmount] = useState("25");
   const [royaltyPct, setRoyaltyPct] = useState("15");
   const [fundingDays, setFundingDays] = useState("7");
   const [challengeSeconds, setChallengeSeconds] = useState("60");
@@ -59,9 +83,60 @@ export default function LaunchCampaignPage() {
 
   const [pqBundle, setPqBundle] = useState<ReturnType<typeof generatePqHashChainClient> | null>(null);
   const [merkleRoots, setMerkleRoots] = useState<Hex[]>([]);
-  const [copStatus, setCopStatus] = useState<string | null>(null);
+  const [copChecks, setCopChecks] = useState<CopCheckItem[] | null>(null);
+  const [copBusy, setCopBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "good" | "bad"; text: string; hash?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copiedPreimage, setCopiedPreimage] = useState<number | null>(null);
+
+  const totalAllocationBps = useMemo(
+    () => milestones.reduce((acc, m) => acc + Number(m.allocationBps || 0), 0),
+    [milestones],
+  );
+  const allocationValid = totalAllocationBps === 10000;
+
+  function autoFillMyWallet() {
+    if (!userAddress) return;
+    if (!verifier) setVerifier(userAddress);
+    setMilestones((prev) =>
+      prev.map((m) => ({
+        ...m,
+        splits: m.splits.map((s) => ({
+          ...s,
+          wallet: s.wallet || userAddress,
+        })),
+      })),
+    );
+  }
+
+  function addMilestone() {
+    setMilestones((prev) => [
+      ...prev,
+      {
+        allocationBps: 0,
+        daysFromNow: 45,
+        specText: "Additional milestone deliverable",
+        splits: [
+          {
+            wallet: userAddress ?? "",
+            handle: prev[0]?.splits[0]?.handle ?? "",
+            role: "Protocol Contributor",
+            shareBps: 10000,
+            vestingDuration: 0,
+          },
+        ],
+      },
+    ]);
+    setPqBundle(null);
+    setMerkleRoots([]);
+  }
+
+  function removeMilestone(idx: number) {
+    if (milestones.length <= 1) return;
+    setMilestones((prev) => prev.filter((_, i) => i !== idx));
+    setPqBundle(null);
+    setMerkleRoots([]);
+  }
 
   function generateSecurityBundles() {
     const pq = generatePqHashChainClient(milestones.length);
@@ -80,22 +155,31 @@ export default function LaunchCampaignPage() {
 
   async function runPreFlightCop() {
     if (!publicClient || !registry) {
-      setCopStatus("Configure ERC8004Registry address first.");
+      setCopChecks([{ label: "Registry", matched: false, detail: "Configure ERC8004Registry address first." }]);
       return;
     }
-    const messages: string[] = [];
-    for (let i = 0; i < milestones.length; i++) {
-      for (const s of milestones[i].splits) {
-        const [matched, , rep, , , reason] = await publicClient.readContract({
-          address: registry,
-          abi: erc8004RegistryAbi,
-          functionName: "verifyPayee",
-          args: [(s.wallet || "0x0000000000000000000000000000000000000000") as Address, s.handle],
-        });
-        messages.push(`M${i + 1} @${s.handle}: ${matched ? `VERIFIED (rep ${Number(rep) / 100}%)` : `FAILED — ${reason}`}`);
+    setCopBusy(true);
+    try {
+      const items: CopCheckItem[] = [];
+      for (let i = 0; i < milestones.length; i++) {
+        for (const s of milestones[i].splits) {
+          const [matched, , rep, , , reason] = await publicClient.readContract({
+            address: registry,
+            abi: erc8004RegistryAbi,
+            functionName: "verifyPayee",
+            args: [(s.wallet || "0x0000000000000000000000000000000000000000") as Address, s.handle],
+          });
+          items.push({
+            label: `M${i + 1} @${s.handle || "unset"}`,
+            matched,
+            detail: matched ? `Verified CoP · Rep ${Number(rep) / 100}%` : reason || "Wallet & handle mismatch",
+          });
+        }
       }
+      setCopChecks(items);
+    } finally {
+      setCopBusy(false);
     }
-    setCopStatus(messages.join(" | "));
   }
 
   async function handleLaunch(e: React.FormEvent) {
@@ -104,6 +188,9 @@ export default function LaunchCampaignPage() {
     setBusy(true);
     setNotice(null);
     try {
+      if (!allocationValid) {
+        throw new Error(`Milestone allocations sum to ${totalAllocationBps} bps; must equal 10000 bps (100%).`);
+      }
       const activePq = pqBundle ?? generatePqHashChainClient(milestones.length);
       if (!pqBundle) setPqBundle(activePq);
 
@@ -121,6 +208,7 @@ export default function LaunchCampaignPage() {
                 })),
               ).root,
             );
+      if (merkleRoots.length !== milestones.length) setMerkleRoots(roots);
 
       const txHash = await writeContractAsync({
         address: vault,
@@ -156,7 +244,7 @@ export default function LaunchCampaignPage() {
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       setNotice({
         kind: "good",
-        text: "Campaign launched on-chain! Save your Post-Quantum milestone preimages below for verifier releases.",
+        text: "Campaign deployed on-chain! Copy and store your Post-Quantum milestone preimages from the right panel.",
         hash: txHash,
       });
     } catch (err) {
@@ -166,243 +254,454 @@ export default function LaunchCampaignPage() {
     }
   }
 
+  async function copyPreimage(idx: number, val: Hex) {
+    await navigator.clipboard.writeText(val);
+    setCopiedPreimage(idx);
+    setTimeout(() => setCopiedPreimage((cur) => (cur === idx ? null : cur)), 1600);
+  }
+
   return (
-    <main className="shell">
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">Zero-Custody Escrow Setup</p>
-          <h1>Launch a ProofCrowd Campaign</h1>
-          <p className="lede">
-            Lock contributor splits upfront (verified via ERC-8004 Confirmation of Payee), generate a Post-Quantum
-            Keccak hash-chain gate, and commit a confidential Merkle payroll root.
-          </p>
-        </div>
-      </div>
-
+    <>
       <ContractConfigBanner />
-
-      {notice && (
-        <div className={`notice ${notice.kind}`}>
-          <div className="row-between">
-            <strong>{notice.text}</strong>
-            {notice.hash && net.hasExplorer && (
-              <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="mono">
-                Explorer ↗
-              </a>
-            )}
+      <main className="shell">
+        <div className="page-head">
+          <div>
+            <p className="eyebrow">
+              <Rocket size={14} /> Zero-Custody Campaign Studio
+            </p>
+            <h1>Launch a ProofCrowd Campaign</h1>
+            <p className="lede">
+              Configure milestone tranches, lock Confirmation-of-Payee contributor splits upfront, commit a Post-Quantum
+              hash ladder, and deploy directly to ProofCrowdVault.
+            </p>
           </div>
-        </div>
-      )}
-
-      <form onSubmit={handleLaunch} className="stack">
-        <div className="card stack">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <h2>1. Campaign & Security Parameters</h2>
-            {userAddress && (
-              <button
-                type="button"
-                className="btn small secondary"
-                onClick={() => {
-                  setVerifier(userAddress);
-                  setMilestones((prev) =>
-                    prev.map((m) => ({
-                      ...m,
-                      splits: m.splits.map((s) => ({
-                        ...s,
-                        wallet: s.wallet || userAddress,
-                        handle: s.handle || "alice_dev",
-                      })),
-                    })),
-                  );
-                }}
-              >
-                Auto-Fill My Wallet for Solo Test
-              </button>
-            )}
-          </div>
-          <div className="grid-2">
-            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-              <span>Campaign Title</span>
-              <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
-            </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-              <span>ERC-8004 Verifier Address (must hold Verifier/AiAgent passport)</span>
-              <input
-                className="field"
-                placeholder="0x..."
-                value={verifier}
-                onChange={(e) => setVerifier(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-              <span>Goal Amount ({symbol})</span>
-              <input className="field" type="number" value={goalAmount} onChange={(e) => setGoalAmount(e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-              <span>Backer Revenue Share Royalty (%)</span>
-              <input className="field" type="number" max="50" value={royaltyPct} onChange={(e) => setRoyaltyPct(e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-              <span>Funding Window (days)</span>
-              <input className="field" type="number" value={fundingDays} onChange={(e) => setFundingDays(e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
-              <span>Challenge Window / Velocity Cooldown (sec)</span>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input
-                  className="field"
-                  type="number"
-                  value={challengeSeconds}
-                  onChange={(e) => setChallengeSeconds(e.target.value)}
-                />
-                <input
-                  className="field"
-                  type="number"
-                  value={cooldownSeconds}
-                  onChange={(e) => setCooldownSeconds(e.target.value)}
-                />
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <div className="card stack">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <div>
-              <h2>2. Milestones & Confirmation-of-Payee Payroll Splits</h2>
-              <p className="sub">Each contributor must own a matching ERC-8004 handle & wallet.</p>
-            </div>
-            <button type="button" className="btn small secondary" onClick={runPreFlightCop}>
-              Run Pre-Flight CoP Check
-            </button>
-          </div>
-
-          {copStatus && <div className="notice warn">{copStatus}</div>}
-
-          {milestones.map((m, mIdx) => (
-            <div
-              key={mIdx}
-              style={{ padding: 16, borderRadius: 12, border: "1px solid var(--line-strong)", display: "grid", gap: 12 }}
-            >
-              <div className="grid-2">
-                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                  <span>Milestone {mIdx + 1} Allocation (bps, total 10000)</span>
-                  <input
-                    className="field"
-                    type="number"
-                    value={m.allocationBps}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].allocationBps = Number(e.target.value);
-                      setMilestones(next);
-                    }}
-                  />
-                </label>
-                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                  <span>Acceptance Specification</span>
-                  <input
-                    className="field"
-                    value={m.specText}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].specText = e.target.value;
-                      setMilestones(next);
-                    }}
-                  />
-                </label>
-              </div>
-
-              {m.splits.map((s, sIdx) => (
-                <div key={sIdx} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr", gap: 8 }}>
-                  <input
-                    className="field"
-                    placeholder="Contributor 0xWallet"
-                    value={s.wallet}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].splits[sIdx].wallet = e.target.value;
-                      setMilestones(next);
-                    }}
-                    required
-                  />
-                  <input
-                    className="field"
-                    placeholder="ERC-8004 handle"
-                    value={s.handle}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].splits[sIdx].handle = e.target.value;
-                      setMilestones(next);
-                    }}
-                    required
-                  />
-                  <input
-                    className="field"
-                    placeholder="Private Role"
-                    value={s.role}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].splits[sIdx].role = e.target.value;
-                      setMilestones(next);
-                    }}
-                  />
-                  <input
-                    className="field"
-                    type="number"
-                    placeholder="Share bps"
-                    value={s.shareBps}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].splits[sIdx].shareBps = Number(e.target.value);
-                      setMilestones(next);
-                    }}
-                  />
-                  <input
-                    className="field"
-                    type="number"
-                    placeholder="Vesting (s)"
-                    value={s.vestingDuration}
-                    onChange={(e) => {
-                      const next = [...milestones];
-                      next[mIdx].splits[sIdx].vestingDuration = Number(e.target.value);
-                      setMilestones(next);
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        <div className="card stack">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <div>
-              <h2>3. Post-Quantum Hash Chain & Confidential Merkle Roots</h2>
-              <p className="sub">
-                Generates quantum-resistant Keccak preimages (one-time milestone release passes) + private payroll commitments.
-              </p>
-            </div>
-            <button type="button" className="btn small secondary" onClick={generateSecurityBundles}>
-              Generate PQ Hash Chain & Merkle Roots
-            </button>
-          </div>
-
-          {pqBundle && (
-            <pre className="code">
-              {`PQ On-Chain Commitment (H^${pqBundle.steps}): ${pqBundle.rootCommitment}\n` +
-                pqBundle.milestonePreimages
-                  .map((p, i) => `Milestone ${i + 1} Preimage: ${p}`)
-                  .join("\n") +
-                (merkleRoots.length ? `\nPayroll Merkle Roots: ${merkleRoots.join(", ")}` : "")}
-            </pre>
+          {isConnected && (
+            <motion.button type="button" className="btn secondary" whileTap={{ scale: 0.97 }} onClick={autoFillMyWallet}>
+              <Wand2 size={14} /> Auto-Fill My Wallet
+            </motion.button>
           )}
-
-          <button type="submit" className="btn big" disabled={!isConnected || !vault || busy}>
-            {busy ? "Deploying Campaign on Aevum…" : "Create ProofCrowd Campaign"}
-          </button>
         </div>
-      </form>
-    </main>
+
+        <AnimatePresence>
+          {notice && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className={`notice ${notice.kind}`}
+            >
+              <div className="row-between">
+                <strong style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {notice.kind === "good" ? <CheckCircle2 size={16} /> : <ShieldAlert size={16} />}
+                  {notice.text}
+                </strong>
+                {notice.hash && net.hasExplorer && (
+                  <a href={txUrl(notice.hash)} target="_blank" rel="noreferrer" className="btn ghost small">
+                    Explorer <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="split-pane">
+          <form onSubmit={handleLaunch} className="stack">
+            <section className="card stack">
+              <div>
+                <h2>1. Campaign &amp; Guardrail Parameters</h2>
+                <p className="sub">Define your funding cap, ProofPass collector royalty, and dispute timings.</p>
+              </div>
+
+              <label className="field-label">
+                Campaign Title
+                <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              </label>
+
+              <div className="grid-2">
+                <label className="field-label">
+                  Verifier Wallet (Human / AI Agent)
+                  <input
+                    className="field"
+                    value={verifier}
+                    onChange={(e) => setVerifier(e.target.value)}
+                    placeholder="0x... (can click Auto-Fill for testing)"
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Funding Goal ({symbol})
+                  <input
+                    className="field"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={goalAmount}
+                    onChange={(e) => setGoalAmount(e.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+
+              <div className="grid-2">
+                <label className="field-label">
+                  ProofPass Royalty Share (%)
+                  <input
+                    className="field"
+                    type="number"
+                    min="0"
+                    max="50"
+                    value={royaltyPct}
+                    onChange={(e) => setRoyaltyPct(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Funding Window (Days)
+                  <input
+                    className="field"
+                    type="number"
+                    min="1"
+                    value={fundingDays}
+                    onChange={(e) => setFundingDays(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Challenge Window (Seconds)
+                  <input
+                    className="field"
+                    type="number"
+                    min="0"
+                    value={challengeSeconds}
+                    onChange={(e) => setChallengeSeconds(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Velocity Cooldown (Seconds)
+                  <input
+                    className="field"
+                    type="number"
+                    min="0"
+                    value={cooldownSeconds}
+                    onChange={(e) => setCooldownSeconds(e.target.value)}
+                  />
+                </label>
+              </div>
+            </section>
+
+            <section className="card stack">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <h2>2. Milestone Tranches &amp; CoP Splits</h2>
+                  <p className="sub">All milestone allocations must total exactly 10,000 bps (100%).</p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span className={`status-pill ${allocationValid ? "good" : "warn"}`}>
+                    {totalAllocationBps / 100}% Allocated
+                  </span>
+                  <button type="button" className="btn secondary small" onClick={addMilestone}>
+                    <Plus size={13} /> Add Milestone
+                  </button>
+                </div>
+              </div>
+
+              <div className="stack">
+                {milestones.map((m, mIdx) => (
+                  <div key={mIdx} className="subcard stack">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <strong>
+                        Milestone #{mIdx + 1} · {m.allocationBps / 100}% Tranche
+                      </strong>
+                      {milestones.length > 1 && (
+                        <button type="button" className="btn ghost small" onClick={() => removeMilestone(mIdx)}>
+                          <Trash2 size={13} /> Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid-2">
+                      <label className="field-label">
+                        Allocation (bps, 10000 = 100%)
+                        <input
+                          className="field"
+                          type="number"
+                          value={m.allocationBps}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            setMilestones((prev) =>
+                              prev.map((item, i) => (i === mIdx ? { ...item, allocationBps: v } : item)),
+                            );
+                          }}
+                        />
+                      </label>
+                      <label className="field-label">
+                        Deadline (Days from Launch)
+                        <input
+                          className="field"
+                          type="number"
+                          min="1"
+                          value={m.daysFromNow}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            setMilestones((prev) =>
+                              prev.map((item, i) => (i === mIdx ? { ...item, daysFromNow: v } : item)),
+                            );
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <label className="field-label">
+                      Deliverable Specification Hash Input
+                      <input
+                        className="field"
+                        value={m.specText}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setMilestones((prev) =>
+                            prev.map((item, i) => (i === mIdx ? { ...item, specText: v } : item)),
+                          );
+                        }}
+                      />
+                    </label>
+
+                    {m.splits.map((s, sIdx) => (
+                      <div key={sIdx} className="grid-2">
+                        <label className="field-label">
+                          Contributor Wallet
+                          <input
+                            className="field"
+                            value={s.wallet}
+                            placeholder="0x..."
+                            required
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setMilestones((prev) =>
+                                prev.map((item, i) =>
+                                  i === mIdx
+                                    ? {
+                                        ...item,
+                                        splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, wallet: v } : sp)),
+                                      }
+                                    : item,
+                                ),
+                              );
+                            }}
+                          />
+                        </label>
+                        <label className="field-label">
+                          ERC-8004 Handle (without @)
+                          <input
+                            className="field"
+                            value={s.handle}
+                            placeholder="alice_dev"
+                            required
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setMilestones((prev) =>
+                                prev.map((item, i) =>
+                                  i === mIdx
+                                    ? {
+                                        ...item,
+                                        splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, handle: v } : sp)),
+                                      }
+                                    : item,
+                                ),
+                              );
+                            }}
+                          />
+                        </label>
+                        <label className="field-label">
+                          Payroll Share (bps)
+                          <input
+                            className="field"
+                            type="number"
+                            value={s.shareBps}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setMilestones((prev) =>
+                                prev.map((item, i) =>
+                                  i === mIdx
+                                    ? {
+                                        ...item,
+                                        splits: item.splits.map((sp, j) => (j === sIdx ? { ...sp, shareBps: v } : sp)),
+                                      }
+                                    : item,
+                                ),
+                              );
+                            }}
+                          />
+                        </label>
+                        <label className="field-label">
+                          Stream Duration (sec, 0 = instant)
+                          <input
+                            className="field"
+                            type="number"
+                            min="0"
+                            value={s.vestingDuration}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setMilestones((prev) =>
+                                prev.map((item, i) =>
+                                  i === mIdx
+                                    ? {
+                                        ...item,
+                                        splits: item.splits.map((sp, j) =>
+                                          j === sIdx ? { ...sp, vestingDuration: v } : sp,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              );
+                            }}
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <button type="button" className="btn secondary" disabled={copBusy} onClick={() => void runPreFlightCop()}>
+                  {copBusy ? <Loader2 size={14} className="spin" /> : <UserCheck size={14} />}
+                  Pre-Flight CoP Check
+                </button>
+                <button type="button" className="btn secondary" onClick={generateSecurityBundles}>
+                  <KeyRound size={14} /> Generate PQ + Merkle Root
+                </button>
+              </div>
+              <motion.button
+                type="submit"
+                className="btn big"
+                whileTap={{ scale: 0.97 }}
+                disabled={!isConnected || !configured || !allocationValid || busy}
+              >
+                {busy ? <Loader2 size={16} className="spin" /> : <Rocket size={16} />}
+                {busy ? "Deploying Escrow..." : "Launch Campaign On-Chain"}
+              </motion.button>
+            </div>
+          </form>
+
+          <aside className="stack" style={{ position: "sticky", top: 82 }}>
+            <div className="card stack">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <h2>
+                  <Layers size={16} color="var(--cyan)" /> Live Campaign Blueprint
+                </h2>
+                <span className={`status-pill ${allocationValid ? "good" : "warn"}`}>
+                  {allocationValid ? "Valid Splits" : "Check Bps"}
+                </span>
+              </div>
+
+              <div className="subcard stack" style={{ gap: 8 }}>
+                <div style={{ fontWeight: 600, fontSize: 16 }}>{title || "Untitled Campaign"}</div>
+                <div className="kpi-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                  <div>
+                    <div className="kpi-label">Target Goal</div>
+                    <div className="num" style={{ fontSize: 19, fontWeight: 700, marginTop: 3 }}>
+                      {goalAmount || "0"} {symbol}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="kpi-label">ProofPass Royalty</div>
+                    <div className="num" style={{ fontSize: 19, fontWeight: 700, marginTop: 3, color: "var(--cyan)" }}>
+                      {royaltyPct || "0"}%
+                    </div>
+                  </div>
+                </div>
+                <div className="fine">
+                  {milestones.length} milestone tranche{milestones.length === 1 ? "" : "s"} · {challengeSeconds}s
+                  challenge window · {cooldownSeconds}s velocity cooldown
+                </div>
+              </div>
+
+              <div className="subcard stack" style={{ gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <UserCheck size={14} color="var(--cyan)" /> CoP Pre-Flight Status
+                  </strong>
+                  <span className="tag">{copChecks ? "Checked" : "Pending"}</span>
+                </div>
+                {copChecks ? (
+                  <div className="stack" style={{ gap: 6 }}>
+                    {copChecks.map((item, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 8,
+                          fontSize: 12.5,
+                        }}
+                      >
+                        <span className="mono">{item.label}</span>
+                        <span className={`status-pill ${item.matched ? "good" : "bad"}`}>{item.detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="fine">
+                    Click &ldquo;Pre-Flight CoP Check&rdquo; to confirm all contributor handles match their wallets in
+                    ERC8004Registry before spending gas.
+                  </p>
+                )}
+              </div>
+
+              <div className="subcard stack" style={{ gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <ShieldCheck size={14} color="var(--good)" /> Cryptographic Security Bundle
+                  </strong>
+                  <span className="tag">{pqBundle ? "Generated" : "Auto on launch"}</span>
+                </div>
+                {pqBundle ? (
+                  <div className="stack" style={{ gap: 8 }}>
+                    <div className="fine mono">
+                      PQ Root Commitment: <span style={{ color: "var(--cyan)" }}>{pqBundle.rootCommitment.slice(0, 20)}…</span>
+                    </div>
+                    {pqBundle.milestonePreimages.map((pre, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 8,
+                          padding: "8px 10px",
+                          borderRadius: 8,
+                          background: "var(--surface-2)",
+                          border: "1px solid var(--line)",
+                        }}
+                      >
+                        <div className="mono" style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis" }}>
+                          M{idx + 1}: {pre.slice(0, 18)}…
+                        </div>
+                        <button type="button" className="btn ghost small" onClick={() => void copyPreimage(idx, pre)}>
+                          {copiedPreimage === idx ? <Check size={12} /> : <Copy size={12} />}
+                          {copiedPreimage === idx ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                    ))}
+                    {merkleRoots.length > 0 && (
+                      <div className="fine mono">
+                        Merkle Roots: {merkleRoots.map((r, i) => `M${i + 1}:${r.slice(0, 10)}…`).join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="fine">
+                    Click &ldquo;Generate PQ + Merkle Root&rdquo; now to inspect and save your Post-Quantum hash-chain
+                    preimages ahead of deployment.
+                  </p>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, ChevronDown, ExternalLink, Settings2, Unplug } from "lucide-react";
 import { isAddress } from "viem";
 import { addressUrl } from "@aevum-kit/aevum";
 import { useNetwork } from "@/lib/network";
@@ -33,93 +35,129 @@ export function ContractConfigBanner() {
   }
 
   return (
-    <div className={`card ${configured ? "info" : ""}`} style={{ padding: "16px 20px" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>
+    <div
+      className={`card ${configured ? "info" : ""}`}
+      style={{ padding: "12px 18px", borderRadius: 14 }}
+    >
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {configured ? (
+            <CheckCircle2 size={16} color="var(--good)" />
+          ) : (
+            <Unplug size={16} color="var(--warn)" />
+          )}
+          <span style={{ fontSize: 13.5, fontWeight: 600 }}>
             {configured
-              ? `Connected to ${net.label} (Chain ${net.chain.id}) · Token: ${symbol}`
-              : `No ProofCrowd contracts configured for ${net.label} (Chain ${net.chain.id})`}
-          </div>
-          {configured && (
-            <div className="fine mono" style={{ marginTop: 4 }}>
-              Vault:{" "}
-              {net.hasExplorer && vault ? (
-                <a href={addressUrl(vault)} target="_blank" rel="noreferrer">
-                  {vault}
+              ? `${net.label} (${net.chain.id}) · Settlement: ${symbol}`
+              : `No contracts linked on ${net.label} (${net.chain.id})`}
+          </span>
+          {configured && vault && (
+            <span className="pill mono" style={{ fontSize: 11.5, padding: "3px 9px" }}>
+              Vault: {vault.slice(0, 6)}…{vault.slice(-4)}
+              {net.hasExplorer && (
+                <a
+                  href={addressUrl(vault)}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center" }}
+                >
+                  <ExternalLink size={11} />
                 </a>
-              ) : (
-                vault
-              )}{" "}
-              · Registry: {registry?.slice(0, 10)}… · ProofPass: {passNft?.slice(0, 10)}…
-            </div>
+              )}
+            </span>
           )}
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            type="button"
-            className="btn small secondary"
-            onClick={() => {
-              setRegInput(registry ?? "");
-              setNftInput(passNft ?? "");
-              setVaultInput(vault ?? "");
-              setEditing((v) => !v);
+
+        <button
+          type="button"
+          className="btn small secondary"
+          onClick={() => {
+            setRegInput(registry ?? "");
+            setNftInput(passNft ?? "");
+            setVaultInput(vault ?? "");
+            setEditing((v) => !v);
+          }}
+        >
+          <Settings2 size={13} />
+          <span>{editing ? "Close" : configured ? "Contracts" : "Link Contracts"}</span>
+          <ChevronDown
+            size={13}
+            style={{
+              transform: editing ? "rotate(180deg)" : "rotate(0deg)",
+              transition: "transform 0.16s ease",
             }}
-          >
-            {editing ? "Close" : configured ? "Change Contracts" : "Set Contract Addresses"}
-          </button>
-        </div>
+          />
+        </button>
       </div>
 
-      {editing && (
-        <form onSubmit={handleSave} style={{ marginTop: 14, display: "grid", gap: 10 }}>
-          <div className="grid-2">
-            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-              <span className="muted">ERC8004Registry</span>
-              <input
-                className="field"
-                placeholder="0x..."
-                value={regInput}
-                onChange={(e) => setRegInput(e.target.value)}
-              />
-            </label>
-            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-              <span className="muted">ProofPassNFT</span>
-              <input
-                className="field"
-                placeholder="0x..."
-                value={nftInput}
-                onChange={(e) => setNftInput(e.target.value)}
-              />
-            </label>
-          </div>
-          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-            <span className="muted">ProofCrowdVault</span>
-            <input
-              className="field"
-              placeholder="0x..."
-              value={vaultInput}
-              onChange={(e) => setVaultInput(e.target.value)}
-            />
-          </label>
-          {err && <div className="notice bad">{err}</div>}
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="submit" className="btn small">
-              Save for {net.label}
-            </button>
-            <button
-              type="button"
-              className="btn small ghost"
-              onClick={() => {
-                clearOverrides();
-                setEditing(false);
-              }}
-            >
-              Reset to .env
-            </button>
-          </div>
-        </form>
-      )}
+      <AnimatePresence initial={false}>
+        {editing && (
+          <motion.form
+            onSubmit={handleSave}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.18 }}
+            style={{ overflow: "hidden" }}
+          >
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)", display: "grid", gap: 10 }}>
+              <div className="grid-2">
+                <label className="field-label">
+                  <span>ERC8004Registry Address</span>
+                  <input
+                    className="field"
+                    placeholder="0x..."
+                    value={regInput}
+                    onChange={(e) => setRegInput(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  <span>ProofPassNFT Address</span>
+                  <input
+                    className="field"
+                    placeholder="0x..."
+                    value={nftInput}
+                    onChange={(e) => setNftInput(e.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="field-label">
+                <span>ProofCrowdVault Address</span>
+                <input
+                  className="field"
+                  placeholder="0x..."
+                  value={vaultInput}
+                  onChange={(e) => setVaultInput(e.target.value)}
+                />
+              </label>
+              {err && <div className="notice bad">{err}</div>}
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="submit" className="btn small">
+                  Save for {net.label}
+                </button>
+                <button
+                  type="button"
+                  className="btn small ghost"
+                  onClick={() => {
+                    clearOverrides();
+                    setEditing(false);
+                  }}
+                >
+                  Reset to .env
+                </button>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
