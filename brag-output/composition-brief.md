@@ -8,7 +8,7 @@ Create a polished 2 minute 30 second (`150s`) ad-style product demo walkthrough 
 - Rendered video: `brag-output/brag.mp4`
 - Poster thumbnail: `brag-output/brag.jpg`
 - Format: landscape — `1920x1080` at `30 fps`
-- Duration: `150s` (`2m 30s`, adapted cleanly from user's explicit 2–3 minute ad walkthrough request)
+- Duration: `154s` (`2m 34s`, timed to Kokoro `af_heart` voiceover clips)
 
 ## Source Material
 - Project root: `c:/Users/Moiz/Desktop/PROJECTS/Stableon`
@@ -58,14 +58,9 @@ Create a polished 2 minute 30 second (`150s`) ad-style product demo walkthrough 
 7. `128s – 150s`: Hardening Proof (`100` fuzz runs, `8/8` mutations killed, Aevum `44005` contracts) + Finale Lockup
 
 ## Audio
-- Soundtrack: `assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3` (`data-start="0"`, `data-duration="150"`, `data-volume="0.24"`, `data-fade-in="1.2"`, `data-fade-out="3.2"`).
-- Audio-reactive envelope: subtle ambient optical-halo glow driven cleanly in deterministic `window.__hfAudioEnvelope(t)` / extracted beats JSON or harmonic envelope synchronized to `120.19 BPM` beat pulses (no waveforms/equalizers).
-- SFX palette (all low/medium HF risk from Kenney library, staged in `assets/sfx/`):
-  - `assets/sfx/impact/impactSoft_medium_001.ogg` / `_004.ogg` — scene transitions (`0.48` volume)
-  - `assets/sfx/interface/drop_001.ogg`, `assets/sfx/casino/card-slide-1.ogg` — screen glides & blueprint cards (`0.38`–`0.42` volume)
-  - `assets/sfx/interface/glitch_002.ogg` — spoof / prompt injection block beats (`0.34` volume)
-  - `assets/sfx/interface/click_003.ogg`, `click_005.ogg`, `switch_007.ogg` — interactive highlights (`0.36`–`0.42` volume)
-  - `assets/sfx/impact/impactBell_heavy_000.ogg`, `impactBell_heavy_003.ogg` — hero settle & finale payoff (`0.48` volume)
+- Voiceover: `assets/vo/vo-s1.wav` .. `assets/vo/vo-s7.wav` (`af_heart`, `en-US` American female narrator, `data-volume="1.05"`, track index `3`).
+- Soundtrack: `assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3` (`data-start="0"`, `data-duration="154"`, `data-volume="0.11"`, `data-fade-in="1.2"`, `data-fade-out="3.5"`), ducked cleanly beneath the narrator.
+- SFX palette (`0.22–0.34` restrained volume): subtle clicks, slides, glitch accents, and bell chimes synced to spoken reveals.
 
 ## Hyperframes Technical Contract
 - Root wrapper: `<div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-fps="30">`

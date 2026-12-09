@@ -1,0 +1,1 @@
+Second: zero-custody escrow inside ProofCrowd Vault. Founders configure milestone splits summing strictly to ten thousand basis points, and generate client-side post-quantum Keccak hash chains alongside Merkle payroll roots. Backers fund gaslessly with a single E-I-P 3009 signature and mint a transferable ProofPass N-F-T.

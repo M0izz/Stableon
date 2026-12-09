@@ -1,0 +1,1 @@
+Web three crowdfunding still runs on blind faith. Upfront creator rugs, spoofed payees, and prompt-hijacked bots break treasuries before code ever ships. What if escrow verified identity, code, and post-quantum release gates automatically?

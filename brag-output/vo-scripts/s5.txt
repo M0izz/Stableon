@@ -1,0 +1,1 @@
+Third: the four-layer Red-Team Defense Arena. Our deterministic firewall blocks prompt-injection overrides before deliverable hashes ever reach chain. Even if validator keys leak, funds stay locked until the exact post-quantum Keccak preimage arrives, while selective-disclosure Merkle proofs verify contributors without exposing teammate salaries.

@@ -1,0 +1,1 @@
+First: E-R-C 8004 Confirmation of Payee. Human builders, A-I agents, and verifiers bind canonical ASCII handles on-chain. If an attacker sneaks in a Cyrillic lookalike like Alice dev, the Payee Risk Inspector flags a critical spoof immediately, blocking wrong-wallet payouts before splits ever commit.
