@@ -1,0 +1,1 @@
+Crowdfunding shouldn't require faith: Stableon ProofCrowd pairs zero-custody Aevum tUSD8 escrow, ERC-8004 Confirmation of Payee, INJ-001–006 prompt firewalls, post-quantum hash-chain release gates, and streaming contributor payroll.

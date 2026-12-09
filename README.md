@@ -12,15 +12,25 @@ Based on [Aevum Starter Kit](https://github.com/qday-io/aevum-starter-kit) (MIT,
 
 ## Table of Contents
 
+- [Visual Preview](#visual-preview)
 - [Why Stableon ProofCrowd?](#why-stableon-proofcrowd)
 - [Hackathon Track & Criteria Alignment](#hackathon-track--criteria-alignment)
 - [Architecture](#architecture)
+- [Evidence: What Is Real, Local, or Simulated](#evidence-what-is-real-local-or-simulated)
 - [Repository Structure](#repository-structure)
 - [Quickstart & Reproduction](#quickstart--reproduction)
 - [Deploying to QDay Aevum Testnet (44005)](#deploying-to-qday-aevum-testnet-44005)
-- [Connecting External AI Agents via MCP](#connecting-external-ai-agents-via-mcp)
-- [Deployed Contracts](#deployed-contracts)
+- [Connecting External AI Agents via MCP & A2A](#connecting-external-ai-agents-via-mcp--a2a)
+- [Deployed Contracts & Live Evidence](#deployed-contracts--live-evidence)
 - [License & Attribution](#license--attribution)
+
+---
+
+## Visual Preview
+
+| Campaign Vault & Fluted-Glass Hero (`/`) | Burnt-Copper Red-Team Arena (`/arena`) |
+|---|---|
+| ![Stableon ProofCrowd Hero](docs/img/home-hero.png) | ![Stableon Red-Team Security Arena](docs/img/arena-horizon.png) |
 
 ---
 
@@ -132,10 +142,7 @@ pnpm install
 
 ### 2. Verify Contracts & Shanghai EVM Compliance
 ```bash
-cd contracts
-forge build
-cd ..
-node tools/check-shanghai.mjs contracts/out
+pnpm compile:contracts               # Compiles Solidity + verifies Shanghai EVM opcodes + syncs ABIs
 cd contracts
 forge test --no-match-path "test/fork/*" -vv --no-dynamic-test-linking
 ```
@@ -151,6 +158,7 @@ forge test --match-path "test/fork/*" --fork-url https://rpc-test.qday.info -vv 
 pnpm test:agent       # 100 seeded firewall/SSRF/CoP/PQ/Merkle checks
 pnpm test:mutation    # 8 security regression mutations (must catch 8/8)
 pnpm preflight:aevum  # Verifies Shanghai EVM opcodes + live tUSD8 EIP-3009 selectors + contract wiring
+pnpm evidence:aevum   # Refreshes docs/EVIDENCE.md and web/src/generated/receipts.json from Aevum RPC
 pnpm typecheck
 ```
 
@@ -198,7 +206,7 @@ forge script script/Deploy.s.sol --rpc-url https://rpc-test.qday.info --broadcas
 
 ---
 
-## Connecting External AI Agents via MCP
+## Connecting External AI Agents via MCP & A2A
 
 Any MCP-compatible AI client (Claude Desktop, Cursor, custom agents) can connect directly to `@stableon/agent`:
 
@@ -213,7 +221,8 @@ Any MCP-compatible AI client (Claude Desktop, Cursor, custom agents) can connect
 }
 ```
 
-Exposed MCP tools: `stableon_verify_payee`, `stableon_verify_deliverable`, `stableon_generate_pq_chain`, `stableon_build_payroll_merkle`, `stableon_get_campaign_status`.
+Exposed MCP tools: `stableon_verify_payee`, `stableon_verify_deliverable`, `stableon_generate_pq_chain`, `stableon_build_payroll_merkle`, `stableon_get_campaign_status`.  
+A2A agent discovery is served at [`/.well-known/agent.json`](web/src/app/.well-known/agent.json/route.ts).
 
 ---
 

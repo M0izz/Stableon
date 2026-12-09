@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0" />
+  <title>Stableon ProofCrowd — Product Demo Walkthrough</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./assets/vendor/gsap.min.js"></script>
+</head>
+<body>
+  <div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-fps="30">
+
+    <!-- Audio Soundtrack & Restraint SFX -->
+    <audio id="bg-music" data-start="0" data-duration="150" data-volume="0.24" data-fade-in="1.2" data-fade-out="3.2" src="assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3"></audio>
+
+    <audio id="sfx-s1-click" data-start="0.12" data-duration="0.01" data-volume="0.36" src="assets/sfx/interface/click_003.ogg"></audio>
+    <audio id="sfx-s1-glitch" data-start="2.70" data-duration="0.03" data-volume="0.34" src="assets/sfx/interface/glitch_002.ogg"></audio>
+    <audio id="sfx-s1-drop" data-start="6.00" data-duration="0.19" data-volume="0.46" src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+
+    <audio id="sfx-s2-reveal" data-start="12.00" data-duration="0.15" data-volume="0.48" src="assets/sfx/impact/impactSoft_medium_004.ogg"></audio>
+    <audio id="sfx-s2-bell" data-start="16.95" data-duration="0.66" data-volume="0.42" src="assets/sfx/impact/impactBell_heavy_003.ogg"></audio>
+    <audio id="sfx-s2-slide" data-start="22.48" data-duration="0.22" data-volume="0.40" src="assets/sfx/casino/card-slide-1.ogg"></audio>
+
+    <audio id="sfx-s3-enter" data-start="28.00" data-duration="0.19" data-volume="0.45" src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+    <audio id="sfx-s3-spoof" data-start="35.50" data-duration="0.03" data-volume="0.34" src="assets/sfx/interface/glitch_002.ogg"></audio>
+    <audio id="sfx-s3-block" data-start="40.50" data-duration="0.01" data-volume="0.38" src="assets/sfx/interface/click_003.ogg"></audio>
+
+    <audio id="sfx-s4-enter" data-start="50.00" data-duration="0.15" data-volume="0.46" src="assets/sfx/impact/impactSoft_medium_004.ogg"></audio>
+    <audio id="sfx-s4-drop" data-start="62.48" data-duration="0.11" data-volume="0.40" src="assets/sfx/interface/drop_001.ogg"></audio>
+    <audio id="sfx-s4-mint" data-start="66.00" data-duration="0.01" data-volume="0.38" src="assets/sfx/interface/click_005.ogg"></audio>
+
+    <audio id="sfx-s5-enter" data-start="74.00" data-duration="0.15" data-volume="0.48" src="assets/sfx/impact/impactSoft_medium_004.ogg"></audio>
+    <audio id="sfx-s5-scan" data-start="85.00" data-duration="0.01" data-volume="0.38" src="assets/sfx/interface/click_005.ogg"></audio>
+    <audio id="sfx-s5-glitch" data-start="89.50" data-duration="0.03" data-volume="0.34" src="assets/sfx/interface/glitch_002.ogg"></audio>
+
+    <audio id="sfx-s6-enter" data-start="102.00" data-duration="0.19" data-volume="0.46" src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+    <audio id="sfx-s6-royalty" data-start="111.50" data-duration="0.11" data-volume="0.40" src="assets/sfx/interface/drop_001.ogg"></audio>
+    <audio id="sfx-s6-rq" data-start="118.50" data-duration="0.14" data-volume="0.38" src="assets/sfx/interface/switch_007.ogg"></audio>
+
+    <audio id="sfx-s7-enter" data-start="128.00" data-duration="0.15" data-volume="0.46" src="assets/sfx/impact/impactSoft_medium_004.ogg"></audio>
+    <audio id="sfx-s7-finale" data-start="138.95" data-duration="1.48" data-volume="0.50" src="assets/sfx/impact/impactBell_heavy_000.ogg"></audio>
+
+    <!-- Continuous Optical Backdrop -->
+    <div class="optical-stage">
+      <div id="glow-blue" class="prism-glow-blue" data-layout-allow-overflow></div>
+      <div id="glow-copper" class="prism-glow-copper" data-layout-allow-overflow></div>
+      <div class="fluted-ribs"></div>
+      <div class="subtle-grid"></div>
+    </div>
+
+    <!-- Top Persistent Navigation HUD (visible scenes 2–6 + part of 7) -->
+    <header id="hud-bar" class="hud-bar" data-layout-ignore>
+      <div class="hud-brand">
+        <div class="hud-mark">S</div>
+        <span>Stableon ProofCrowd</span>
+      </div>
+      <div class="hud-steps">
+        <span id="hud-p2" class="hud-pill">01 · Overview</span>
+        <span id="hud-p3" class="hud-pill">02 · CoP Identity</span>
+        <span id="hud-p4" class="hud-pill">03 · Zero-Custody Escrow</span>
+        <span id="hud-p5" class="hud-pill">04 · PQ + Firewall</span>
+        <span id="hud-p6" class="hud-pill">05 · Streams &amp; Rage-Quit</span>
+        <span id="hud-p7" class="hud-pill">06 · Live Proof</span>
+      </div>
+      <div class="hud-meta">
+        <span class="hud-dot"></span>
+        <span>QDay Aevum · 44005</span>
+      </div>
+    </header>
+    <div id="hud-progress" class="hud-progress-track">
+      <div id="hud-progress-fill" class="hud-progress-fill"></div>
+    </div>
+
+    <!-- SCENE 1 (0s - 12s): HOOK -->
+    <section id="scene-1" class="clip clip-full" data-start="0" data-duration="12">
+      <div id="s1-eyebrow" class="eyebrow">Web3 Crowdfunding Has A Trust Gap</div>
+      <h1 id="s1-title" class="hero-title">Crowdfunding shouldn&apos;t<br />require blind faith.</h1>
+      <p id="s1-lead" class="lead">Every milestone treasury without deterministic guardrails breaks in one of three places.</p>
+
+      <div class="three-col">
+        <article id="s1-c1" class="problem-card">
+          <span class="problem-num">FAILURE 01</span>
+          <div class="problem-title">Upfront Creator Rugs</div>
+          <p class="problem-desc">Committed stablecoins hit an EOA wallet before any testable code or deployment is ever verified.</p>
+        </article>
+        <article id="s1-c2" class="problem-card">
+          <span class="problem-num">FAILURE 02</span>
+          <div class="problem-title">Homoglyph Spoof Payees</div>
+          <p class="problem-desc">One Cyrillic lookalike character (<span class="mono" style="color:#fecaca;">аlice_dev</span>) silently diverts contributor payroll.</p>
+        </article>
+        <article id="s1-c3" class="problem-card">
+          <span class="problem-num">FAILURE 03</span>
+          <div class="problem-title">Prompt-Hijacked Bots</div>
+          <p class="problem-desc">A single <span class="mono" style="color:#fecaca;">SYSTEM OVERRIDE</span> string in PR notes tricks naive AI reviewers into instant payout.</p>
+        </article>
+      </div>
+
+      <div id="s1-footer" class="hook-footer">
+        <span class="hook-footer-text">What if escrow verified identity, code, and post-quantum release gates automatically?</span>
+        <span class="badge badge-blue">QDay Aevum · tUSD8</span>
+      </div>
+    </section>
+
+    <!-- SCENE 2 (12s - 28s): PRODUCT REVEAL & ARCHITECTURE -->
+    <section id="scene-2" class="clip" data-start="12" data-duration="16">
+      <div class="split-grid wide-shot">
+        <div>
+          <div id="s2-eyebrow" class="eyebrow">Meet Stableon ProofCrowd</div>
+          <h2 id="s2-title" class="scene-title">Anti-Rug Vaults.<br />Autonomous Payroll.</h2>
+          <p id="s2-lead" class="lead">Four deterministic gates on QDay Aevum protect every <span class="mono" style="color:#ffffff;">tUSD8</span> from pledge to contributor stream.</p>
+
+          <div class="pill-row" id="s2-pills">
+            <span class="pill-chip">tUSD8 EIP-3009 Gasless</span>
+            <span class="pill-chip">ERC-8004 CoP</span>
+            <span class="pill-chip">PQ Keccak Chain</span>
+          </div>
+
+          <div class="flow-strip" id="s2-flow">
+            <div class="flow-node"><div class="n-id">GATE 01</div><div class="n-name">Identity</div></div>
+            <div class="flow-node"><div class="n-id">GATE 02</div><div class="n-name">Escrow</div></div>
+            <div class="flow-node"><div class="n-id">GATE 03</div><div class="n-name">PQ + Gate</div></div>
+            <div class="flow-node"><div class="n-id">GATE 04</div><div class="n-name">Streams</div></div>
+          </div>
+        </div>
+
+        <div class="device-stage">
+          <div id="s2-frame" class="device-frame">
+            <div class="device-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <div class="chrome-url" data-layout-ignore>stableon.aevum / campaigns</div>
+              <span class="badge badge-good" data-layout-ignore>Live Testnet</span>
+            </div>
+            <div class="device-viewport">
+              <img id="s2-img-hero" class="screen" data-layout-allow-overflow src="./assets/screens/01-home-hero.png" alt="Stableon ProofCrowd Hero" />
+              <img id="s2-img-arch" class="screen" data-layout-allow-overflow src="./assets/screens/02-home-architecture.png" alt="Settlement Architecture and Live Stats" style="opacity:0;" />
+              <div id="s2-spot" class="spotlight-tag">
+                <strong>Fluted-Glass Optical Telemetry</strong>
+                <span>3 Live Campaigns · 3.5 tUSD8 Escrowed · 2 Settled Milestones</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 3 (28s - 50s): PILLAR 1 - ERC-8004 PASSPORT & COP SPOOF GUARD -->
+    <section id="scene-3" class="clip" data-start="28" data-duration="22">
+      <div class="split-grid wide-shot">
+        <div>
+          <div id="s3-eyebrow" class="eyebrow">Pillar 01 · ERC-8004 Registry</div>
+          <h2 id="s3-title" class="scene-title">Confirmation of Payee before splits lock.</h2>
+          <p id="s3-lead" class="lead">Human builders, AI agents, and verifiers bind canonical ASCII handles on <span class="mono" style="color:#ffffff;">ERC8004Registry</span>.</p>
+
+          <div class="card-stack">
+            <div id="s3-c1" class="feature-card">
+              <div class="card-head">
+                <span class="card-title">On-Chain Agent &amp; Builder Passport</span>
+                <span class="badge badge-blue">@stableon_v_1120</span>
+              </div>
+              <p class="card-body">Normalizes handle case, enforces strict ASCII bounds, and links reputation basis points directly to the payout address.</p>
+            </div>
+            <div id="s3-c2" class="feature-card alert-bad">
+              <div class="card-head">
+                <span class="card-title">Live Unicode &amp; Typosquat Interception</span>
+                <span class="badge badge-bad">CRITICAL_SPOOF</span>
+              </div>
+              <p class="card-body">Input <span class="mono" style="color:#ffffff;">аlice_dev</span> (Cyrillic U+0430) is flagged instantly by the Payee Risk Inspector before a single split reaches chain storage.</p>
+            </div>
+            <div id="s3-c3" class="feature-card alert-good">
+              <div class="card-head">
+                <span class="card-title">Zero Wrong-Wallet Payouts</span>
+                <span class="badge badge-good">VERIFIED MATCH</span>
+              </div>
+              <p class="card-body">Mismatched wallets or deactivated passports fail pre-flight validation inside <span class="mono">verifyPayeeForPayment()</span>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-stage">
+          <div id="s3-frame" class="device-frame">
+            <div class="device-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <div class="chrome-url" data-layout-ignore>stableon.aevum / passports</div>
+              <span class="badge badge-bad" data-layout-ignore>Spoof Caught</span>
+            </div>
+            <div class="device-viewport">
+              <img id="s3-img" class="screen" data-layout-allow-overflow src="./assets/screens/05-passports-cop-spoof.png" alt="ERC-8004 Passport Mint and CoP Spoof Inspector" />
+              <div id="s3-spot" class="spotlight-tag">
+                <strong>Payee Risk Inspector (Live Capture)</strong>
+                <span>Cyrillic homoglyph + 1-char typosquat blocked pre-flight</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 4 (50s - 74s): PILLAR 2 - ZERO-CUSTODY VAULT & PQ BLUEPRINT -->
+    <section id="scene-4" class="clip" data-start="50" data-duration="24">
+      <div class="split-grid wide-shot">
+        <div>
+          <div id="s4-eyebrow" class="eyebrow">Pillar 02 · Zero-Custody Escrow</div>
+          <h2 id="s4-title" class="scene-title">Gasless EIP-3009.<br />Post-Quantum Plan.</h2>
+          <p id="s4-lead" class="lead">Funds lock inside <span class="mono" style="color:#ffffff;">ProofCrowdVault</span> — never a creator EOA — alongside pre-committed milestone hashes.</p>
+
+          <div class="card-stack">
+            <div id="s4-c1" class="feature-card">
+              <div class="card-head">
+                <span class="card-title">Milestone Splits &amp; PQ Root Generation</span>
+                <span class="badge badge-blue">10,000 bps</span>
+              </div>
+              <p class="card-body">Launchers generate client-side <span class="mono">H^n(seed)</span> Keccak chains and per-tranche Merkle payroll roots with instant or streamed payouts.</p>
+            </div>
+            <div id="s4-c2" class="feature-card">
+              <div class="card-head">
+                <span class="card-title">Single-Signature Gasless Backing</span>
+                <span class="badge badge-good">EIP-3009</span>
+              </div>
+              <p class="card-body">Backers sign <span class="mono">ReceiveWithAuthorization</span> on <span class="mono">tUSD8</span> and mint a transferable <span class="mono">ProofPassNFT</span> receipt.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-stage">
+          <div id="s4-frame" class="device-frame">
+            <div class="device-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <div class="chrome-url" data-layout-ignore>stableon.aevum / launch &amp; campaigns</div>
+              <span class="badge badge-blue" data-layout-ignore>PQ + Merkle Ready</span>
+            </div>
+            <div class="device-viewport">
+              <img id="s4-img-launch" class="screen" data-layout-allow-overflow src="./assets/screens/04-launch-pq-merkle.png" alt="Launch Campaign Blueprint with PQ Bundle and Merkle Roots" />
+              <img id="s4-img-camps" class="screen" data-layout-allow-overflow src="./assets/screens/03-home-campaigns.png" alt="Live Escrow Campaigns on Aevum" style="opacity:0;" />
+              <div id="s4-spot" class="spotlight-tag">
+                <strong>Launch Blueprint &amp; Live Escrow Cards</strong>
+                <span>M1/M2 PQ Roots Committed · Transferable ProofPassNFT Backed</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 5 (74s - 102s): PILLAR 3 - 4-LAYER RED-TEAM ARENA & PQ PREIMAGE GATE -->
+    <section id="scene-5" class="clip" data-start="74" data-duration="28">
+      <div class="split-grid wide-shot">
+        <div>
+          <div id="s5-eyebrow" class="eyebrow copper">Pillar 03 · 4-Layer Red-Team Defense</div>
+          <h2 id="s5-title" class="scene-title">Defend every milestone before release.</h2>
+          <p id="s5-lead" class="lead">Deterministic prompt screening paired with quantum-safe Keccak hash chains guarantees only verified work settles.</p>
+
+          <div class="card-stack">
+            <div id="s5-c1" class="feature-card alert-bad">
+              <div class="card-head">
+                <span class="card-title">Prompt-Injection Firewall (INJ-001–006)</span>
+                <span class="badge badge-bad">BLOCKED</span>
+              </div>
+              <p class="card-body">Rejects <span class="mono">SYSTEM OVERRIDE</span> &amp; <span class="mono">&lt;|im_start|&gt;</span> role-hijack tags before deliverable hashes ever reach chain.</p>
+            </div>
+            <div id="s5-c2" class="feature-card alert-copper">
+              <div class="card-head">
+                <span class="card-title">Post-Quantum Preimage Gate H^(N-k)</span>
+                <span class="badge badge-copper">HASH-LOCKED</span>
+              </div>
+              <p class="card-body">Even if validator ECDSA keys leak, milestones cannot unlock without the exact step preimage matching the vault chain head.</p>
+            </div>
+            <div id="s5-c3" class="feature-card alert-good">
+              <div class="card-head">
+                <span class="card-title">Selective-Disclosure Merkle Payroll</span>
+                <span class="badge badge-good">3 BLOCKED · 1 VERIFIED</span>
+              </div>
+              <p class="card-body">Auditors verify a single contributor inclusion proof while hiding sibling teammate compensation.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-stage">
+          <div id="s5-frame" class="device-frame">
+            <div class="device-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <div class="chrome-url" data-layout-ignore>stableon.aevum / arena</div>
+              <span class="badge badge-copper" data-layout-ignore>4-Layer Suite Live</span>
+            </div>
+            <div class="device-viewport">
+              <img id="s5-img-top" class="screen" data-layout-allow-overflow src="./assets/screens/07-arena-horizon.png" alt="Burnt Copper Defense Horizon Arena" />
+              <img id="s5-img-trace" class="screen" data-layout-allow-overflow src="./assets/screens/08-arena-trace.png" alt="Arena Execution Trace 3 Blocked 1 Verified" style="opacity:0;" />
+              <div id="s5-spot" class="spotlight-tag">
+                <strong>Interactive Security Arena</strong>
+                <span>3 adversarial payloads blocked · 1 isolated Merkle inclusion proof verified</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 6 (102s - 128s): PILLAR 4 - STREAMING PAYROLL, ROYALTIES & RAGE-QUIT -->
+    <section id="scene-6" class="clip" data-start="102" data-duration="26">
+      <div class="split-grid wide-shot">
+        <div>
+          <div id="s6-eyebrow" class="eyebrow good">Pillar 04 · Streams &amp; Protection</div>
+          <h2 id="s6-title" class="scene-title">Per-second payroll.<br />Royalties &amp; Rage-Quit.</h2>
+          <p id="s6-lead" class="lead">Verified delivery pays teams smoothly over time — while unmet promises return unspent <span class="mono" style="color:#ffffff;">tUSD8</span> to backers.</p>
+
+          <div class="card-stack">
+            <div id="s6-c1" class="feature-card">
+              <div class="card-head">
+                <span class="card-title">Linear Per-Second Payroll Vesting</span>
+                <span class="badge badge-blue">STREAMING</span>
+              </div>
+              <p class="card-body">Approved splits unlock block-by-block inside <span class="mono">ProofCrowdVault</span> so contributors claim earned <span class="mono">tUSD8</span> continuously.</p>
+              <div class="meter-track"><div id="s6-meter" class="meter-fill"></div></div>
+            </div>
+            <div id="s6-c2" class="feature-card alert-good">
+              <div class="card-head">
+                <span class="card-title">ProofPass Collector Royalties</span>
+                <span class="badge badge-good">15% PRO-RATA</span>
+              </div>
+              <p class="card-body">Customer payments via <span class="mono">payForService</span> distribute real service revenue back to NFT holders (live on Campaign #1).</p>
+            </div>
+            <div id="s6-c3" class="feature-card alert-bad">
+              <div class="card-head">
+                <span class="card-title">20% Freeze Quorum &amp; Rage-Quit Refund</span>
+                <span class="badge badge-bad">CIRCUIT BREAKER</span>
+              </div>
+              <p class="card-body">Disputed milestones freeze on 20% stake vote, unlocking permissionless principal refunds (proven live on Campaign #2: 1.5 tUSD8).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-stage">
+          <div id="s6-frame" class="device-frame">
+            <div class="device-chrome">
+              <div class="chrome-dots"><span></span><span></span><span></span></div>
+              <div class="chrome-url" data-layout-ignore>stableon.aevum / portfolio</div>
+              <span class="badge badge-good" data-layout-ignore>Royalty + Rage-Quit</span>
+            </div>
+            <div class="device-viewport">
+              <img id="s6-img-port" class="screen" data-layout-allow-overflow src="./assets/screens/06-portfolio.png" alt="Portfolio Streaming Payroll and Service Revenue Simulator" />
+              <div id="s6-spot" class="spotlight-tag">
+                <strong>Portfolio &amp; Service Revenue Hub</strong>
+                <span>Campaign #1: 1 tUSD8 Revenue · Campaign #2: Frozen &amp; Rage-Quit Refunded</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 7 (128s - 150s): VERIFIED EVIDENCE & FINALE LOCKUP -->
+    <section id="scene-7" class="clip clip-full" data-start="128" data-duration="22">
+      <div id="s7-board">
+        <div class="eyebrow good">Verified On Aevum Testnet (Chain 44005)</div>
+        <h2 class="scene-title">Deployed, seeded, and adversarially tested.</h2>
+        <p class="lead">Every contract address, settled tranche, and security check is backed by reproducible on-chain receipts.</p>
+
+        <div class="evidence-grid">
+          <div id="s7-e1" class="evidence-card">
+            <span class="ev-label">Live Aevum Contracts</span>
+            <div class="ev-metric">3 Campaigns</div>
+            <p class="ev-detail">#1 Settled (2/2 tUSD8 + 1 tUSD8 revenue), #2 Circuit-Breaker Tripped &amp; Rage-Quit refunded, #3 Open 5 tUSD8 escrow.</p>
+          </div>
+          <div id="s7-e2" class="evidence-card">
+            <span class="ev-label">Deterministic Security</span>
+            <div class="ev-metric">100 / 100</div>
+            <p class="ev-detail">Seeded property-fuzz tests passing across CoP homoglyphs, INJ-001..006 firewall patterns, PQ chains, and Merkle proofs.</p>
+          </div>
+          <div id="s7-e3" class="evidence-card">
+            <span class="ev-label">Mutation Hardening</span>
+            <div class="ev-metric">8 / 8 Killed</div>
+            <p class="ev-detail">Every injected adversarial security mutation caught deterministically — zero silent bypasses across vault, verifier, or payroll logic.</p>
+          </div>
+          <div id="s7-e4" class="evidence-card">
+            <span class="ev-label">Autonomous Tooling</span>
+            <div class="ev-metric">MCP + A2A</div>
+            <p class="ev-detail">Read-only Model Context Protocol server, EIP-3009 sponsor flow, and machine-readable <span class="mono">/.well-known/agent.json</span> card.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="s7-finale" class="finale-wrap">
+        <div class="finale-logo">S</div>
+        <h1 class="finale-title">Stableon ProofCrowd</h1>
+        <p class="finale-sub">Ship work. Prove delivery. Unlock tUSD8.</p>
+        <div class="finale-cta">github.com/M0izz/Stableon · QDay Aevum (44005)</div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const root = document.getElementById("root");
+      const tl = gsap.timeline({ paused: true });
+
+      const hud = document.getElementById("hud-bar");
+      const progressTrack = document.getElementById("hud-progress");
+      const progressFill = document.getElementById("hud-progress-fill");
+      const pills = [
+        null,
+        null,
+        document.getElementById("hud-p2"),
+        document.getElementById("hud-p3"),
+        document.getElementById("hud-p4"),
+        document.getElementById("hud-p5"),
+        document.getElementById("hud-p6"),
+        document.getElementById("hud-p7")
+      ];
+
+      function activatePill(index) {
+        pills.forEach((p, idx) => {
+          if (!p) return;
+          if (idx === index) {
+            p.classList.add("active");
+          } else {
+            p.classList.remove("active");
+          }
+        });
+      }
+
+      // Subtle optical ambient motion across entire timeline without overlapping finale tween
+      tl.to("#glow-blue", { x: 180, y: 90, scale: 1.08, duration: 70, ease: "sine.inOut" }, 0)
+        .to("#glow-blue", { x: 0, y: 0, scale: 1.0, duration: 68.5, ease: "sine.inOut" }, 70)
+        .to("#glow-copper", { x: -160, y: -80, scale: 1.1, duration: 75, ease: "sine.inOut" }, 0)
+        .to("#glow-copper", { x: 0, y: 0, scale: 1.0, duration: 75, ease: "sine.inOut" }, 75);
+
+      // Continuous timeline progress bar (12s -> 141s)
+      tl.fromTo(progressFill, { scaleX: 0 }, { scaleX: 1, duration: 150, ease: "none" }, 0);
+      tl.to([hud, progressTrack], { opacity: 1, duration: 0.45 }, 12.0);
+      tl.to([hud, progressTrack], { opacity: 0, duration: 0.45 }, 138.8);
+
+      // ---------------- SCENE 1 (0s - 12s): HOOK ----------------
+      // Hero title visible right at frame 0 so frame 0 is never empty
+      tl.fromTo("#s1-title", { scale: 0.985 }, { scale: 1.0, duration: 0.7, ease: "power2.out" }, 0.0)
+        .fromTo("#s1-c1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 1.215)
+        .fromTo("#s1-c2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 2.715)
+        .fromTo("#s1-c3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 4.215)
+        .fromTo("#s1-footer", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 6.015)
+        .to("#s1-footer", { scale: 1.01, duration: 5.0, ease: "sine.inOut" }, 6.6);
+
+      // ---------------- SCENE 2 (12s - 28s): REVEAL & ARCHITECTURE ----------------
+      tl.call(() => activatePill(2), null, 12.015)
+        .fromTo("#s2-eyebrow", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45 }, 12.1)
+        .fromTo("#s2-title", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6 }, 12.515)
+        .fromTo("#s2-lead", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 13.3)
+        .fromTo("#s2-pills .pill-chip", { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.35, duration: 0.4 }, 14.015)
+        .fromTo("#s2-flow .flow-node", { opacity: 0, y: 16 }, { opacity: 1, y: 0, stagger: 0.45, duration: 0.45 }, 15.015)
+        // beat-locked hero screen arrival at 17.02s strong cue
+        .fromTo("#s2-frame", { opacity: 0, y: 34, scale: 0.96 }, { opacity: 1, y: 0, scale: 1.0, duration: 0.7, ease: "power3.out" }, 17.02)
+        .to("#s2-img-hero", { scale: 1.045, y: -14, duration: 5.2, ease: "sine.inOut" }, 17.5)
+        .to("#s2-img-hero", { opacity: 0, duration: 0.55 }, 22.3)
+        .fromTo("#s2-img-arch", { opacity: 0, scale: 1.03, y: 0 }, { opacity: 1, scale: 1.0, y: -32, duration: 0.7 }, 22.5)
+        .to("#s2-img-arch", { y: -74, duration: 4.5, ease: "sine.inOut" }, 23.2);
+
+      // ---------------- SCENE 3 (28s - 50s): PASSPORTS & COP SPOOF ----------------
+      tl.call(() => activatePill(3), null, 28.015)
+        .fromTo(["#s3-eyebrow", "#s3-title", "#s3-lead"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.3, duration: 0.55 }, 28.2)
+        .fromTo("#s3-frame", { opacity: 0, x: 40, scale: 0.97 }, { opacity: 1, x: 0, scale: 1, duration: 0.65, ease: "power3.out" }, 29.0)
+        .fromTo("#s3-c1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 31.515)
+        .fromTo("#s3-c2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 35.515)
+        .fromTo("#s3-c3", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 40.515)
+        .fromTo("#s3-img", { y: 0, scale: 1.0 }, { y: -64, scale: 1.035, duration: 19.5, ease: "sine.inOut" }, 29.8);
+
+      // ---------------- SCENE 4 (50s - 74s): ESCROW & PQ BLUEPRINT ----------------
+      tl.call(() => activatePill(4), null, 50.015)
+        .fromTo(["#s4-eyebrow", "#s4-title", "#s4-lead"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.3, duration: 0.55 }, 50.2)
+        .fromTo("#s4-frame", { opacity: 0, y: 30, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power3.out" }, 51.0)
+        .fromTo("#s4-c1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55 }, 53.515)
+        .to("#s4-img-launch", { y: -56, scale: 1.03, duration: 10.8, ease: "sine.inOut" }, 51.5)
+        .to("#s4-img-launch", { opacity: 0, duration: 0.55 }, 62.2)
+        .fromTo("#s4-img-camps", { opacity: 0, y: 0, scale: 1.02 }, { opacity: 1, y: -24, scale: 1.0, duration: 0.7 }, 62.5)
+        .to("#s4-img-camps", { y: -68, duration: 10.0, ease: "sine.inOut" }, 63.2)
+        .fromTo("#s4-c2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55 }, 66.015);
+
+      // ---------------- SCENE 5 (74s - 102s): BURNT-COPPER ARENA ----------------
+      tl.call(() => activatePill(5), null, 74.015)
+        .to("#glow-copper", { opacity: 0.56, duration: 1.5 }, 74.0)
+        .fromTo(["#s5-eyebrow", "#s5-title", "#s5-lead"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.3, duration: 0.55 }, 74.2)
+        .fromTo("#s5-frame", { opacity: 0, scale: 0.96, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: "power3.out" }, 75.0)
+        .fromTo("#s5-c1", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5 }, 78.015)
+        .to("#s5-img-top", { scale: 1.03, y: -32, duration: 9.2, ease: "sine.inOut" }, 75.5)
+        .to("#s5-img-top", { opacity: 0, duration: 0.55 }, 84.8)
+        .fromTo("#s5-img-trace", { opacity: 0, y: 0 }, { opacity: 1, y: -30, duration: 0.7 }, 85.0)
+        .fromTo("#s5-c2", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5 }, 87.515)
+        .fromTo("#s5-c3", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5 }, 93.515)
+        .to("#s5-img-trace", { y: -76, scale: 1.025, duration: 15.5, ease: "sine.inOut" }, 85.8)
+        .to("#glow-copper", { opacity: 0.26, duration: 1.5 }, 100.5);
+
+      // ---------------- SCENE 6 (102s - 128s): STREAMS, ROYALTIES & RAGE-QUIT ----------------
+      tl.call(() => activatePill(6), null, 102.015)
+        .fromTo(["#s6-eyebrow", "#s6-title", "#s6-lead"], { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.3, duration: 0.55 }, 102.2)
+        .fromTo("#s6-frame", { opacity: 0, x: 36, scale: 0.97 }, { opacity: 1, x: 0, scale: 1, duration: 0.65, ease: "power3.out" }, 103.0)
+        .fromTo("#s6-c1", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45 }, 103.915)
+        .fromTo("#s6-meter", { scaleX: 0 }, { scaleX: 0.86, duration: 18.0, ease: "power1.inOut" }, 104.8)
+        .fromTo("#s6-c2", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5 }, 111.515)
+        .fromTo("#s6-c3", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5 }, 118.515)
+        .to("#s6-img-port", { y: -68, scale: 1.03, duration: 23.0, ease: "sine.inOut" }, 104.0);
+
+      // ---------------- SCENE 7 (128s - 150s): EVIDENCE & FINALE ----------------
+      tl.call(() => activatePill(7), null, 128.015)
+        .fromTo("#s7-board", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6 }, 128.1)
+        .fromTo(["#s7-e1", "#s7-e2", "#s7-e3", "#s7-e4"], { opacity: 0, y: 22 }, { opacity: 1, y: 0, stagger: 0.7, duration: 0.5 }, 129.015)
+        .to("#s7-board", { opacity: 0, y: -16, duration: 0.65 }, 138.2)
+        .fromTo("#s7-finale", { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1.0, duration: 0.9, ease: "power3.out" }, 139.015)
+        .to("#glow-blue", { opacity: 0.52, scale: 1.15, duration: 3.0 }, 139.2);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["root"] = tl;
+    })();
+  </script>
+</body>
+</html>
